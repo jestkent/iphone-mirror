@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mirror class view</title>
+  <meta name="theme-color" content="#171a26">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/student.js"></script>
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <span class="brand">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#222638"/><rect x="78" y="168" width="96" height="176" rx="20" fill="none" stroke="#F5B041" stroke-width="18"/><path d="M190 226 L268 176 V336 L190 286 Z" fill="#F5B041" fill-opacity="0.45"/><rect x="268" y="150" width="170" height="212" rx="22" fill="#F5B041"/></svg>
+      Mirror
+    </span>
+  </header>
+
+  <main class="student-wait" id="wait">
+    <div class="card">
+      <div class="spinner" id="wait-spinner"></div>
+      <h1 id="wait-title">Joining the class</h1>
+      <p class="muted" id="wait-text">One moment.</p>
+      <form id="name-form" hidden>
+        <label class="sr-only" for="name-input">Your name</label>
+        <input type="text" id="name-input" maxlength="32" placeholder="Your name (optional)" autocomplete="given-name">
+        <button class="btn" type="submit">Save name</button>
+      </form>
+    </div>
+  </main>
+
+  <section class="stage" id="stage" hidden aria-label="Teacher's screen">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="overlay" id="overlay" hidden>
+      <div class="card">
+        <div class="spinner"></div>
+        <h2 id="overlay-title">Reconnecting</h2>
+        <p id="overlay-text">The stream dropped. Trying again.</p>
+      </div>
+    </div>
+    <div class="controls" id="controls">
+      <div class="status"><span class="dot ok" id="status-dot"></span><b id="status-text">Live</b></div>
+      <button class="btn icon" type="button" id="btn-full" aria-label="Full screen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mirror over USB cable</title>
+  <meta name="description" content="Show your iPhone on this laptop through a USB-C to HDMI adapter and a capture card. Works offline.">
+  <meta name="theme-color" content="#171a26">
+  <meta name="referrer" content="no-referrer">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/wired.js"></script>
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="/" aria-label="Mirror home">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#222638"/><rect x="78" y="168" width="96" height="176" rx="20" fill="none" stroke="#F5B041" stroke-width="18"/><path d="M190 226 L268 176 V336 L190 286 Z" fill="#F5B041" fill-opacity="0.45"/><rect x="268" y="150" width="170" height="212" rx="22" fill="#F5B041"/></svg>
+      Mirror
+    </a>
+    <nav class="modes" aria-label="Mode">
+      <a href="/">Wireless</a>
+      <a href="/wired" aria-current="page">USB cable</a>
+    </nav>
+  </header>
+
+  <main class="setup" id="setup">
+    <h1>Mirror over a cable</h1>
+    <p class="muted">The fastest and most private option: no network at all. Your iPhone sends its screen out of the USB-C port, a capture card turns it into a webcam signal, and this page shows it.</p>
+    <ol class="steps">
+      <li><span>Plug a USB-C to HDMI adapter into your iPhone</span></li>
+      <li><span>Connect it with an HDMI cable to a USB HDMI capture card</span></li>
+      <li><span>Plug the capture card into this laptop</span></li>
+      <li><span>Choose Show iPhone and allow camera access</span></li>
+    </ol>
+    <div class="actions">
+      <button class="btn primary" type="button" id="start">Show iPhone</button>
+    </div>
+    <p class="notice" id="setup-notice" hidden></p>
+    <p class="small muted" id="setup-hint">The browser calls the capture card a camera, so it asks for camera permission. Nothing is uploaded: the picture goes straight from the card to this page.</p>
+  </main>
+
+  <section class="stage" id="stage" hidden aria-label="iPhone screen from the capture card">
+    <div class="crop-box" id="crop-box"><video id="video" playsinline muted autoplay></video></div>
+    <div class="controls" id="controls">
+      <label class="sr-only" for="device">Capture device</label>
+      <select id="device" title="Capture device"></select>
+      <label class="toggle"><input type="checkbox" id="autocrop" checked> Trim black bars</label>
+      <label class="toggle"><input type="checkbox" id="sound"> Sound</label>
+      <button class="btn icon" type="button" id="rotate" aria-label="Rotate" title="Rotate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg>
+      </button>
+      <button class="btn icon" type="button" id="full" aria-label="Full screen" title="Full screen (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="btn danger" type="button" id="stop">Stop</button>
+    </div>
+  </section>
+</body>
+</html>

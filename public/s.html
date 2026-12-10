@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mirror on iPhone</title>
+  <meta name="theme-color" content="#171a26">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-title" content="Mirror">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/sender.js"></script>
+</head>
+<body>
+  <div class="phone">
+    <header class="topbar">
+      <span class="brand">
+        <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#222638"/><rect x="78" y="168" width="96" height="176" rx="20" fill="none" stroke="#F5B041" stroke-width="18"/><path d="M190 226 L268 176 V336 L190 286 Z" fill="#F5B041" fill-opacity="0.45"/><rect x="268" y="150" width="170" height="212" rx="22" fill="#F5B041"/></svg>
+        Mirror
+      </span>
+      <span class="pill" id="conn-pill"><span class="dot" id="conn-dot"></span><span id="conn-text">Connecting</span></span>
+    </header>
+
+    <section class="status-card" id="card" aria-live="polite">
+      <div class="live-badge" id="live-badge" hidden><span class="dot"></span><span id="live-text">Mirroring</span></div>
+      <h1 id="title">Connecting to your laptop</h1>
+      <p id="subtitle">One moment.</p>
+      <div id="code-block" hidden>
+        <div class="code" id="code" aria-label="Match code">000 000</div>
+      </div>
+    </section>
+
+    <button class="btn primary big" type="button" id="start" disabled>Start mirroring</button>
+    <button class="btn danger big" type="button" id="stop" hidden>Stop mirroring</button>
+
+    <section class="option-group" id="quality-group">
+      <span id="quality-label">Quality</span>
+      <div class="segmented" role="radiogroup" aria-labelledby="quality-label">
+        <label><input type="radio" name="quality" value="sharp" checked><span>Sharp<small>Text</small></span></label>
+        <label><input type="radio" name="quality" value="smooth"><span>Smooth<small>Motion</small></span></label>
+        <label><input type="radio" name="quality" value="saver"><span>Saver<small>Slow Wi-Fi</small></span></label>
+      </div>
+      <label class="check small" id="sound-row"><input type="checkbox" id="sound"> Share sound too, if this iPhone allows it</label>
+    </section>
+
+    <ul class="tips" id="tips">
+      <li>When iOS asks what to share, pick your whole screen, not just Safari. Then swipe home and use any app.</li>
+      <li>Turn on Do Not Disturb first so messages don't pop up on the laptop.</li>
+      <li>To stop, tap the red status indicator at the top of the screen, or come back here.</li>
+      <li>Movies from Netflix, Disney+ or the TV app show as black. That's DRM, not a bug.</li>
+    </ul>
+
+    <div class="phone-footer">
+      <button class="btn quiet" type="button" id="latency">Measure delay</button>
+      <button class="btn quiet" type="button" id="rename">Name this iPhone</button>
+      <button class="btn quiet" type="button" id="disconnect">Disconnect</button>
+    </div>
+  </div>
+
+  <div class="latency-screen" id="latency-screen" hidden>
+    <canvas id="latency-canvas" aria-label="Delay test pattern"></canvas>
+    <p>Delay test running. Keep this screen open.</p>
+    <button class="btn" type="button" id="latency-exit">Done</button>
+  </div>
+
+  <dialog id="rename-dialog" aria-labelledby="rename-title">
+    <h2 id="rename-title">Name this iPhone</h2>
+    <p>The laptop shows this name when you connect.</p>
+    <form id="rename-form" method="dialog">
+      <div class="field">
+        <label for="rename-input">Name</label>
+        <input type="text" id="rename-input" maxlength="40" autocomplete="off">
+      </div>
+      <div class="dialog-actions">
+        <button class="btn" type="button" id="rename-cancel">Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

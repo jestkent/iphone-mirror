@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "iphone-mirror",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+
+  // Static pages are served straight from ./public. Only the API and the
+  // signaling WebSockets run Worker code.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/ws/*"],
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+
+  // Room: one per pairing session (signaling, approval, class roster).
+  // Limiter: per-IP request counting for room creation.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "LIMITER", "class_name": "Limiter" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room", "Limiter"] }
+  ],
+
+  // Tunables. Secrets (ACCESS_CODE, TURN_KEY_ID, TURN_KEY_API_TOKEN,
+  // SFU_APP_ID, SFU_APP_TOKEN) are set with `npx wrangler secret put NAME`.
+  "vars": {
+    "PAIRING_TTL_SECONDS": "150",
+    "MAX_SESSION_HOURS": "12",
+    "MAX_STUDENTS": "60",
+    "ROOMS_PER_10_MIN_PER_IP": "60"
+  },
+
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mirror</title>
+  <meta name="description" content="Show your iPhone screen on this laptop. Private, encrypted, nothing to install.">
+  <meta name="theme-color" content="#171a26">
+  <meta name="referrer" content="no-referrer">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/viewer.js"></script>
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="/" aria-label="Mirror home">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#222638"/><rect x="78" y="168" width="96" height="176" rx="20" fill="none" stroke="#F5B041" stroke-width="18"/><path d="M190 226 L268 176 V336 L190 286 Z" fill="#F5B041" fill-opacity="0.45"/><rect x="268" y="150" width="170" height="212" rx="22" fill="#F5B041"/></svg>
+      Mirror
+    </a>
+    <div class="topbar-right">
+      <nav class="modes" aria-label="Mode">
+        <a href="/" id="mode-wireless" aria-current="page">Wireless</a>
+        <a href="/wired">USB cable</a>
+        <a href="/?mode=class" id="mode-class" hidden>Class</a>
+      </nav>
+      <button class="btn icon quiet" id="open-settings" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="pair" class="pair">
+    <div class="ticket" id="ticket">
+      <canvas id="qr" role="img" aria-label="QR code to scan with your iPhone camera"></canvas>
+      <div class="ticket-blank" id="qr-blank" hidden>Making a new code</div>
+      <div class="ticket-timer" aria-hidden="true"><span id="timer-bar"></span></div>
+    </div>
+    <div class="pair-copy">
+      <h1 id="pair-title">Mirror your iPhone</h1>
+      <ol class="steps">
+        <li><span>Open Camera and scan this code</span></li>
+        <li><span>Tap <strong>Start mirroring</strong> in Safari</span></li>
+        <li><span>Choose your whole screen, not just Safari</span></li>
+      </ol>
+      <p class="assure" id="pair-assure">Video goes from your phone to this laptop encrypted end to end. Nothing is recorded or stored.</p>
+      <div class="pair-meta">
+        <span>New code in <b class="num" id="countdown">2:00</b></span>
+        <button class="btn quiet" type="button" id="new-code">New code</button>
+        <button class="btn quiet" type="button" id="copy-link">Copy link</button>
+      </div>
+      <p class="notice" id="pair-notice" hidden></p>
+    </div>
+  </main>
+
+  <section id="stage" class="stage" hidden aria-label="Mirrored iPhone screen">
+    <video id="video" playsinline muted autoplay></video>
+
+    <div class="chip-top" id="phone-chip" hidden></div>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <div class="spinner" id="overlay-spinner"></div>
+        <h2 id="overlay-title">Waiting for your iPhone</h2>
+        <p id="overlay-text">Tap Start mirroring on your iPhone, then choose your whole screen.</p>
+        <div class="row" id="overlay-actions">
+          <button class="btn" type="button" id="overlay-end">End session</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="status" id="status" aria-live="polite">
+        <span class="dot" id="status-dot"></span>
+        <b id="status-path">Connecting</b>
+        <span id="status-fps"></span>
+        <span id="status-delay"></span>
+      </div>
+      <label class="sr-only" for="quality">Quality</label>
+      <select id="quality" title="Quality">
+        <option value="sharp">Sharp</option>
+        <option value="smooth">Smooth</option>
+        <option value="saver">Saver</option>
+      </select>
+      <button class="btn" type="button" id="btn-class" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.4M18 14.8c1.7.7 2.8 2.4 3.2 5.2"/></svg>
+        <span id="btn-class-count">Class</span>
+      </button>
+      <button class="btn icon" type="button" id="btn-diag" aria-label="Connection details" title="Connection details (D)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+      </button>
+      <button class="btn icon" type="button" id="btn-pip" aria-label="Picture in picture" title="Picture in picture">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></svg>
+      </button>
+      <button class="btn icon" type="button" id="btn-full" aria-label="Full screen" title="Full screen (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="btn danger" type="button" id="btn-stop">Stop</button>
+    </div>
+  </section>
+
+  <aside class="drawer" id="diag" hidden aria-labelledby="diag-title">
+    <div class="drawer-head">
+      <h2 id="diag-title">Connection details</h2>
+      <button class="btn icon quiet" type="button" id="diag-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <section>
+      <h3>Connection</h3>
+      <dl class="kv">
+        <dt>Path</dt><dd id="d-path">–</dd>
+        <dt>Network round trip</dt><dd id="d-rtt">–</dd>
+        <dt>Estimated delay</dt><dd id="d-delay">–</dd>
+        <dt>Encryption</dt><dd id="d-enc">–</dd>
+        <dt>Signaling</dt><dd id="d-signal">–</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Video on this laptop</h3>
+      <dl class="kv">
+        <dt>Codec</dt><dd id="d-codec">–</dd>
+        <dt>Decoder</dt><dd id="d-decoder">–</dd>
+        <dt>Resolution</dt><dd id="d-res">–</dd>
+        <dt>Frame rate</dt><dd id="d-fps">–</dd>
+        <dt>Bitrate</dt><dd id="d-bitrate">–</dd>
+        <dt>Packet loss</dt><dd id="d-loss">–</dd>
+        <dt>Freezes</dt><dd id="d-freeze">–</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Your iPhone</h3>
+      <dl class="kv">
+        <dt>Device</dt><dd id="d-device">–</dd>
+        <dt>Safari page</dt><dd id="d-visible">–</dd>
+        <dt>Encoder</dt><dd id="d-encoder">–</dd>
+        <dt>Limited by</dt><dd id="d-limit">–</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Background test</h3>
+      <p class="small muted">Start mirroring, then swipe home on your iPhone and use other apps for a minute. Keep the screen moving.</p>
+      <div class="result wait" id="bg-result">Not run yet.</div>
+    </section>
+    <section>
+      <h3>Delay test</h3>
+      <p class="small muted">Shows a pattern on your iPhone and measures how long it takes to appear here. Keep Safari open on the phone during the test.</p>
+      <div class="actions"><button class="btn" type="button" id="lat-start">Measure delay</button></div>
+      <div class="result wait" id="lat-result" hidden></div>
+    </section>
+    <section>
+      <h3>Events</h3>
+      <div class="log" id="log" role="log" aria-live="off"></div>
+      <div class="actions"><button class="btn" type="button" id="copy-report">Copy report</button></div>
+    </section>
+  </aside>
+
+  <aside class="drawer" id="class-panel" hidden aria-labelledby="class-title">
+    <div class="drawer-head">
+      <h2 id="class-title">Class</h2>
+      <button class="btn icon quiet" type="button" id="class-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <section>
+      <h3>Students join here</h3>
+      <div class="class-qr"><canvas id="class-qr" role="img" aria-label="QR code for students"></canvas></div>
+      <div class="actions"><button class="btn" type="button" id="copy-student-link">Copy student link</button></div>
+      <p class="small muted">Post the link in your class page. Anyone with it can watch while the class is open.</p>
+    </section>
+    <section>
+      <h3>Watching now</h3>
+      <div class="big-count" id="class-count">0</div>
+      <ul class="list student-list" id="class-list"></ul>
+      <div class="actions">
+        <button class="btn" type="button" id="class-lock">Lock class</button>
+      </div>
+    </section>
+  </aside>
+
+  <dialog id="approve-dialog" aria-labelledby="approve-title">
+    <h2 id="approve-title">Allow this iPhone to mirror here?</h2>
+    <div class="device-line">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+      <div><b id="approve-name">iPhone</b><span class="small muted" id="approve-detail"></span></div>
+    </div>
+    <p class="code-label">Your iPhone should show this code</p>
+    <div class="code" id="approve-code">000 000</div>
+    <label class="check" id="remember-row"><input type="checkbox" id="remember"> Remember this iPhone on this laptop</label>
+    <div class="dialog-actions">
+      <button class="btn danger" type="button" id="approve-block">Block</button>
+      <button class="btn primary" type="button" id="approve-allow">Allow</button>
+    </div>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <div class="settings-section">
+      <h3>Remembered iPhones</h3>
+      <p class="small">These connect without asking. Remove one to be asked again.</p>
+      <ul class="list" id="trusted-list"></ul>
+    </div>
+    <div class="settings-section">
+      <h3>Connection</h3>
+      <label class="check"><input type="checkbox" id="opt-relay"> Always relay through Cloudflare</label>
+      <p class="small">Hides your network addresses from each other. Adds a little delay. Needs TURN to be set up.</p>
+      <label class="check"><input type="checkbox" id="opt-lowlat" checked> Lowest delay playback</label>
+      <p class="small">Turn off if the picture stutters on a busy network.</p>
+    </div>
+    <div class="settings-section" id="access-section" hidden>
+      <h3>Access code</h3>
+      <p class="small">This laptop has the access code saved.</p>
+      <div class="dialog-actions"><button class="btn" type="button" id="forget-access">Forget access code</button></div>
+    </div>
+    <div class="settings-section">
+      <p class="small muted" id="version-line"></p>
+    </div>
+    <div class="dialog-actions"><button class="btn primary" type="button" id="settings-done">Done</button></div>
+  </dialog>
+
+  <dialog id="access-dialog" aria-labelledby="access-title">
+    <h2 id="access-title">Enter the access code</h2>
+    <p>This mirror is private. Enter the access code that was set when it was installed. This laptop will remember it.</p>
+    <form id="access-form" method="dialog">
+      <div class="field">
+        <label for="access-input">Access code</label>
+        <input type="password" id="access-input" autocomplete="current-password" required>
+        <span class="error" id="access-error" hidden>That code didn't work. Check it and try again.</span>
+      </div>
+      <div class="dialog-actions"><button class="btn primary" type="submit">Continue</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
