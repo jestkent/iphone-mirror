@@ -1,6 +1,6 @@
 {
   "name": "iphone-mirror",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Private, fast iPhone-to-laptop screen mirroring in the browser. WebRTC, end-to-end encrypted, Cloudflare Workers.",
   "license": "MIT",

@@ -1,1 +1,17 @@
-ACCESS_CODE=BlawanR0lex1680$
+# Secrets for Mirror.
+# Deploy to Cloudflare button: the setup page asks for the ones listed below.
+# Later changes: Cloudflare dashboard > Workers & Pages > your worker >
+# Settings > Variables and Secrets (choose type "Secret").
+# Local development: copy this file to .dev.vars (never commit .dev.vars).
+
+# Recommended. Laptops must enter this once before making codes. Leave
+# empty to allow anyone with your address to start a session.
+ACCESS_CODE=
+
+# Optional TURN relay for school and work networks (see docs/DEPLOY.md):
+# TURN_KEY_ID=
+# TURN_KEY_API_TOKEN=
+
+# Optional class mode (see docs/DEPLOY.md):
+# SFU_APP_ID=
+# SFU_APP_TOKEN=

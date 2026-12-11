@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+.dev.vars
+test/e2e/screens/
+*.log
+.DS_Store

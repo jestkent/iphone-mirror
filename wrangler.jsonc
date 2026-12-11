@@ -4,6 +4,9 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
 
+  // Serve the app at https://iphone-mirror.<your-subdomain>.workers.dev
+  "workers_dev": true,
+
   // Static pages are served straight from ./public. Only the API and the
   // signaling WebSockets run Worker code.
   "assets": {

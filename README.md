@@ -63,7 +63,7 @@ public/index.html    Laptop page (pairing, viewer, diagnostics)
 public/s.html        iPhone page (screen sharing)
 public/c.html        Student page (class mode)
 public/wired.html    USB cable mode
-public/js/core/      Shared modules: crypto, signaling, WebRTC, delay test, QR
+public/js/core/      Shared modules: crypto, signaling, WebRTC, delay test, QR, picture fitting
 public/_headers      Security headers for static files
 test/                Unit tests and end-to-end tests (Playwright + Chrome)
 docs/                Deploy guide, test plan, threat model
@@ -72,7 +72,7 @@ docs/                Deploy guide, test plan, threat model
 ## Tests
 
 ```bash
-npm run test:unit   # crypto, delay-test decoding, black-bar trimming (Node only)
+npm run test:unit   # crypto, delay-test decoding, black-bar trimming, picture fitting (Node only)
 npm run test:e2e    # local Workers runtime + real Chrome (needs Playwright and Chrome)
 ```
 
@@ -81,6 +81,7 @@ npm run test:e2e    # local Workers runtime + real Chrome (needs Playwright and 
 - Needs iOS 27+ and Safari on the iPhone for wireless mode. Older iPhones can use USB cable mode.
 - Protected video (Netflix, Disney+, the TV app) shows black. That's DRM and can't be worked around.
 - Notifications show on the mirror. Turn on Do Not Disturb first.
+- When the iPhone turns sideways, Safari doesn't tell the laptop. If iOS shrinks the landscape screen into the tall picture, the laptop zooms in on it by itself. If it sends the picture on its side, press **R** on the laptop (Shift+R turns the other way). The Home Screen and some apps never turn sideways on iPhone, so the mirror stays upright there too.
 - Whether Safari keeps sharing while you're in other apps must be checked on your phone (see the test plan).
 
 ## License
