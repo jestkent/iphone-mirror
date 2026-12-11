@@ -2,7 +2,7 @@
 // works with no network at all) and makes repeat visits instant. The API and
 // signaling sockets are never cached.
 
-const VERSION = 'mirror-1.0.0';
+const VERSION = 'mirror-1.0.1';
 const SHELL = [
   '/',
   '/s',
@@ -25,6 +25,7 @@ const SHELL = [
   '/js/core/crop.js',
   '/js/core/device-key.js',
   '/js/core/e2e.js',
+  '/js/core/fit.js',
   '/js/core/frame-e2ee.js',
   '/js/core/latency.js',
   '/js/core/qr.js',

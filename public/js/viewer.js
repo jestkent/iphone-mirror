@@ -14,11 +14,14 @@ import { BarcodeReader, ClockSync, clockNow, latencyFromCode, summarize } from '
 import { drawQr } from './core/qr.js';
 import { getConfig, createRoom, sfuCall } from './core/api.js';
 import { frameCryptoSupport, peerConfigExtras, setFrameKey, attachFrameCrypto, onFrameStats } from './core/frame-e2ee.js';
+import { VideoFit, normRotation } from './core/fit.js';
 
 const ROTATE_MS = 120_000;
 const SESSION_KEY = 'mirror.viewer.session';
 const ACCESS_KEY = 'mirror.access';
 const SETTINGS_KEY = 'mirror.viewer.settings';
+const HINT_KEY = 'mirror.viewer.hints';
+const HINT_TIMES = 3;
 const RESUME_MAX_MS = 12 * 3600 * 1000;
 const STUN = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 
@@ -44,6 +47,7 @@ const el = {
   overlayText: $('#overlay-text'),
   overlayEnd: $('#overlay-end'),
   phoneChip: $('#phone-chip'),
+  hint: $('#hint'),
   controls: $('#controls'),
   statusDot: $('#status-dot'),
   statusPath: $('#status-path'),
@@ -54,7 +58,10 @@ const el = {
   btnClassCount: $('#btn-class-count'),
   btnDiag: $('#btn-diag'),
   btnPip: $('#btn-pip'),
+  btnRotLeft: $('#btn-rot-left'),
+  btnRotRight: $('#btn-rot-right'),
   btnFull: $('#btn-full'),
+  btnFullLabel: $('#btn-full-label'),
   btnStop: $('#btn-stop'),
   diag: $('#diag'),
   diagClose: $('#diag-close'),
@@ -82,6 +89,7 @@ const el = {
   openSettings: $('#open-settings'),
   settingsDone: $('#settings-done'),
   trustedList: $('#trusted-list'),
+  optFit: $('#opt-fit'),
   optRelay: $('#opt-relay'),
   optLowLat: $('#opt-lowlat'),
   accessSection: $('#access-section'),
@@ -100,7 +108,8 @@ for (const id of ['path', 'rtt', 'delay', 'enc', 'signal', 'codec', 'decoder', '
 const log = new EventLog();
 const wake = createWakeLock();
 const reader = new BarcodeReader();
-const settings = { relay: false, lowLatency: true, ...(store.get(SETTINGS_KEY) || {}) };
+const settings = { relay: false, lowLatency: true, autoFit: true, ...(store.get(SETTINGS_KEY) || {}) };
+const fit = new VideoFit(el.video, el.stage, { auto: settings.autoFit });
 
 const app = {
   config: null,
@@ -218,6 +227,7 @@ class ViewerSession {
       token: this.viewerToken,
       mode: this.mode,
       approvedThumb: this.approvedThumb,
+      rotation: fit.rotation,
       at: Date.now(),
     }, 'session');
   }
@@ -237,6 +247,11 @@ class ViewerSession {
         this.turnAvailable = Boolean(m.turn);
         this.senderPresent = Boolean(m.peers?.sender);
         if (m.cls) this.onClass(m.cls);
+        // Students turn their picture the way this laptop does. Catch the
+        // room up if a turn happened while the connection was down.
+        if (m.cls && app.session === this && normRotation(m.cls.rotation) !== fit.rotation) {
+          this.signal.send({ t: 'view', rotation: fit.rotation });
+        }
         break;
       case 'ice':
         if (Array.isArray(m.iceServers) && m.iceServers.length) {
@@ -869,8 +884,29 @@ function render() {
     exitFullscreen();
   }
   if (phase !== 'live') el.stage.classList.remove('idle');
+  if (phase === 'live') maybeShowHint(s);
+  else hideHint();
   renderPhoneChip(s);
   if (s?.mode === 'class') renderClass(s);
+}
+
+// The keys for full screen and turning the picture, shown the first few
+// times video arrives on this laptop.
+let hintTimer = 0;
+function maybeShowHint(s) {
+  if (s.hinted) return;
+  s.hinted = true;
+  const shown = Number(store.get(HINT_KEY)) || 0;
+  if (shown >= HINT_TIMES) return;
+  store.set(HINT_KEY, shown + 1);
+  el.hint.hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(hideHint, 8000);
+}
+
+function hideHint() {
+  clearTimeout(hintTimer);
+  el.hint.hidden = true;
 }
 
 function renderQr(s) {
@@ -1056,6 +1092,7 @@ async function startNewSession(reason) {
       const unused = old.phase === 'pairing' || old.phase === 'verifying';
       old.dispose(reason === 'rotate' || reason === 'manual' || reason === 'stop', unused ? 'rotate' : 'stop');
     }
+    fit.reset();
     closeApproveDialog();
     showQrPlaceholder();
     render();
@@ -1128,6 +1165,7 @@ async function resumeSession() {
   s.approvedThumb = saved.approvedThumb || null;
   s.phase = 'approved';
   app.session = s;
+  fit.setRotation(saved.rotation);
   note('Resuming the previous session');
   s.start();
   s.watchForOffer();
@@ -1163,6 +1201,7 @@ async function renderTrusted() {
 }
 
 function openSettings() {
+  el.optFit.checked = settings.autoFit;
   el.optRelay.checked = settings.relay;
   el.optRelay.disabled = !app.config?.turn;
   el.optLowLat.checked = settings.lowLatency;
@@ -1174,9 +1213,11 @@ function openSettings() {
 }
 
 function saveSettings() {
+  settings.autoFit = el.optFit.checked;
   settings.relay = el.optRelay.checked;
   settings.lowLatency = el.optLowLat.checked;
   store.set(SETTINGS_KEY, settings);
+  fit.setAuto(settings.autoFit);
   const s = app.session;
   if (s?.receiver) lowLatency(s.receiver, settings.lowLatency);
 }
@@ -1222,8 +1263,20 @@ function buildReport() {
 // ------------------------------------------------------------- controls
 
 function toggleFullscreen() {
+  hideHint();
   if (document.fullscreenElement) exitFullscreen();
-  else el.stage.requestFullscreen?.().catch(() => {});
+  else el.stage.requestFullscreen?.().catch(() => toast("This browser won't go full screen here."));
+}
+
+// iOS can send a sideways iPhone as a tall picture drawn on its side, and
+// nothing in the video says which way is up, so the viewer turns it.
+function rotatePicture(delta) {
+  const s = app.session;
+  if (!s || el.stage.hidden || !fit.rotateBy(delta)) return;
+  hideHint();
+  s.persist();
+  if (s.mode === 'class') s.signal.send({ t: 'view', rotation: fit.rotation });
+  note(fit.rotation ? `Picture turned ${fit.rotation} degrees` : 'Picture upright again');
 }
 
 function exitFullscreen() {
@@ -1322,8 +1375,13 @@ function wireControls() {
       toast('Picture in picture is not available right now.');
     }
   });
+  el.btnRotLeft.addEventListener('click', () => rotatePicture(-90));
+  el.btnRotRight.addEventListener('click', () => rotatePicture(90));
   el.btnFull.addEventListener('click', toggleFullscreen);
-  el.video.addEventListener('dblclick', toggleFullscreen);
+  // Double-click anywhere on the picture, including the black around it.
+  el.stage.addEventListener('dblclick', (e) => {
+    if (e.target === el.video || e.target === el.stage) toggleFullscreen();
+  });
   el.latStart.addEventListener('click', () => app.session?.startLatency());
   el.copyReport.addEventListener('click', async () => {
     const ok = await copyText(buildReport());
@@ -1364,6 +1422,7 @@ function wireControls() {
     if (e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (el.stage.hidden) return;
     if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    else if (e.key === 'r' || e.key === 'R') rotatePicture(e.shiftKey ? -90 : 90);
     else if (e.key === 'd' || e.key === 'D') toggleDiag();
     else if (e.key === 'Escape') {
       toggleDiag(false);
@@ -1372,7 +1431,9 @@ function wireControls() {
   });
 
   document.addEventListener('fullscreenchange', () => {
-    el.btnFull.setAttribute('aria-label', document.fullscreenElement ? 'Exit full screen' : 'Full screen');
+    const on = Boolean(document.fullscreenElement);
+    setText(el.btnFullLabel, on ? 'Exit full screen' : 'Full screen');
+    el.btnFull.title = on ? 'Exit full screen (F or Esc)' : 'Full screen (F)';
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -1401,6 +1462,7 @@ function wireControls() {
 async function boot() {
   registerServiceWorker();
   wireControls();
+  fit.start();
   showQrPlaceholder();
   if (app.mode === 'class') {
     el.modeWireless.removeAttribute('aria-current');

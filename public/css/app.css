@@ -161,8 +161,10 @@ a { color: var(--lamp-strong); text-underline-offset: 3px; }
 }
 
 /* ------------------------------------------------------------- Video stage */
-.stage { position: fixed; inset: 0; background: #000; z-index: 5; }
+.stage { position: fixed; inset: 0; background: #000; z-index: 5; overflow: hidden; }
 .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+/* Turned or zoomed (core/fit.js sets the size and transform inline). */
+.stage video.fitted { inset: auto; top: 0; left: 0; object-fit: fill; transform-origin: 0 0; }
 .stage.idle { cursor: none; }
 .controls {
   position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom));
@@ -170,12 +172,13 @@ a { color: var(--lamp-strong); text-underline-offset: 3px; }
   display: flex; align-items: center; gap: 6px; padding: 8px;
   background: rgba(23, 26, 38, 0.9); border: 1px solid var(--line); border-radius: 18px;
   transition: opacity 0.25s ease;
-  max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center;
+  /* max-content: centred with left 50%, the bar would otherwise wrap at half the screen width. */
+  width: max-content; max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center;
 }
-.stage.idle .controls, .stage.idle .chip-top { opacity: 0; pointer-events: none; }
+.stage.idle .controls, .stage.idle .top-chips { opacity: 0; pointer-events: none; }
 @media (min-width: 900px) {
   /* Keep the controls clear of an open side drawer (390px wide). */
-  .stage.drawer-open .controls, .stage.drawer-open .chip-top { left: calc(50% - 195px); }
+  .stage.drawer-open .controls, .stage.drawer-open .top-chips { left: calc(50% - 195px); }
 }
 .controls select {
   min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); max-width: 240px;
@@ -188,10 +191,20 @@ a { color: var(--lamp-strong); text-underline-offset: 3px; }
 .dot.ok { background: var(--ok); }
 .dot.warn { background: var(--warn); }
 .dot.bad { background: var(--stop); }
-.chip-top {
+.top-chips {
   position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px);
+  transition: opacity 0.25s ease; pointer-events: none;
+}
+.chip {
   padding: 8px 14px; border-radius: 999px; background: rgba(23, 26, 38, 0.9); border: 1px solid var(--line);
-  font-size: var(--step--1); transition: opacity 0.25s ease;
+  font-size: var(--step--1); text-align: center;
+}
+.hint { color: var(--ink-2); }
+.hint kbd {
+  display: inline-block; min-width: 1.7em; padding: 0 0.4em; margin: 0 0.15em;
+  border: 1px solid var(--lamp); border-radius: 6px; color: var(--lamp-strong);
+  font: inherit; font-weight: 700; line-height: 1.45; text-align: center;
 }
 .overlay {
   position: absolute; inset: 0; display: grid; place-items: center; padding: 24px;

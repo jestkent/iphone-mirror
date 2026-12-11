@@ -15,7 +15,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Stands in for iOS screen capture: an animated canvas. When the phone page
 // shows the delay-test pattern, the "screen" shows that pattern, just like a
-// real screen capture would.
+// real screen capture would. window.__fakeMode = 'letterbox' imitates a
+// sideways iPhone squeezed into the tall frame, black above and below.
 function fakeScreen() {
   const canvas = document.createElement('canvas');
   canvas.width = 660;
@@ -31,6 +32,17 @@ function fakeScreen() {
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(lat, 0, 0, canvas.width, canvas.height);
+    } else if (window.__fakeMode === 'letterbox') {
+      const band = Math.round((canvas.width * canvas.width) / canvas.height);
+      const top = Math.round((canvas.height - band) / 2);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = `hsl(${(frame * 3) % 360} 55% 42%)`;
+      ctx.fillRect(0, top, canvas.width, band);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillText(`Sideways ${frame}`, 30, top + 70);
+      ctx.fillRect((frame * 9) % canvas.width, top + 150, 60, 60);
     } else {
       ctx.fillStyle = `hsl(${(frame * 3) % 360} 55% 42%)`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -201,6 +213,12 @@ export default async function browserCases({ check, servers, root }) {
       await waitTitle(phone.page, 'Ready to mirror');
       await phone.page.click('#start');
       await isLive(laptop.page);
+      assert.equal(await laptop.page.isVisible('#hint'), true, 'shows the keys for full screen and turning');
+      assert.equal((await laptop.page.textContent('#btn-full-label')).trim(), 'Full screen');
+      const bar = await laptop.page.locator('#controls').boundingBox();
+      assert.ok(bar.height < 70, `controls fit on one row at 1280 px (${Math.round(bar.height)} px tall)`);
+      await laptop.page.waitForSelector('.toast', { state: 'detached', timeout: 5000 }).catch(() => {});
+      await laptop.page.screenshot({ path: path.join(shots, '12-laptop-live-hint.png') });
       const f1 = await framesOf(laptop.page);
       await sleep(1500);
       const f2 = await framesOf(laptop.page);
@@ -232,7 +250,66 @@ export default async function browserCases({ check, servers, root }) {
       await phone.page.waitForFunction(() => document.querySelector('input[name="quality"][value="sharp"]').checked, null, { timeout: 5000 });
     });
 
+    // The picture's on-screen box (transforms included) and its rotation.
+    const pictureBox = (page) => page.evaluate(() => {
+      const v = document.getElementById('video');
+      const r = v.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), rot: document.getElementById('stage').dataset.rotation, transform: v.style.transform };
+    });
+
+    await check('browser: turning the picture with the buttons and the R key', async () => {
+      await laptop.page.keyboard.press('Escape');
+      await laptop.page.evaluate(() => document.activeElement?.blur());
+      await laptop.page.mouse.move(640, 300);
+      let b = await pictureBox(laptop.page);
+      assert.equal(b.rot, '0');
+      assert.equal(b.transform, '', 'starts with plain fitting');
+      await laptop.page.click('#btn-rot-right');
+      b = await pictureBox(laptop.page);
+      assert.equal(b.rot, '90');
+      assert.ok(b.w > b.h, `landscape on the laptop (${b.w}x${b.h})`);
+      assert.ok(Math.abs(b.w - 1280) <= 1, 'fills the width');
+      await laptop.page.screenshot({ path: path.join(shots, '10-laptop-turned.png') });
+      await laptop.page.keyboard.press('r');
+      b = await pictureBox(laptop.page);
+      assert.equal(b.rot, '180');
+      assert.ok(b.h > b.w, 'upside down is portrait again');
+      await laptop.page.keyboard.press('Shift+R');
+      assert.equal((await pictureBox(laptop.page)).rot, '90');
+      await laptop.page.mouse.move(600, 300);
+      await laptop.page.click('#btn-rot-left');
+      b = await pictureBox(laptop.page);
+      assert.equal(b.rot, '0');
+      assert.equal(b.transform, '', 'back to plain fitting');
+    });
+
+    await check('browser: a sideways iPhone that arrives with black bars fills the laptop screen', async () => {
+      await phone.page.evaluate(() => { window.__fakeMode = 'letterbox'; });
+      await laptop.page.waitForSelector('#stage[data-fill="on"]', { timeout: 8000 });
+      const b = await pictureBox(laptop.page);
+      assert.ok(b.h > 2000 && Math.abs(b.w - 1280) <= 1, `zoomed in on the landscape band (${b.w}x${b.h} element)`);
+      await laptop.page.screenshot({ path: path.join(shots, '11-laptop-landscape-fill.png') });
+      await phone.page.evaluate(() => { window.__fakeMode = ''; });
+      await laptop.page.waitForSelector('#stage[data-fill="off"]', { timeout: 8000 });
+      assert.equal((await pictureBox(laptop.page)).transform, '', 'zooms back out when the iPhone is upright');
+    });
+
+    await check('browser: full screen from the F key, with the button label following', async () => {
+      await laptop.page.evaluate(() => document.activeElement?.blur());
+      const label = (text) => laptop.page.waitForFunction((t) => document.getElementById('btn-full-label').textContent === t, text, { timeout: 5000 });
+      await laptop.page.keyboard.press('f');
+      await laptop.page.waitForFunction(() => document.fullscreenElement?.id === 'stage', null, { timeout: 5000 });
+      await label('Exit full screen');
+      await laptop.page.keyboard.press('f');
+      await laptop.page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });
+      await label('Full screen');
+    });
+
     await check('browser: delay test measures glass-to-glass latency', async () => {
+      if (await laptop.page.isHidden('#diag')) {
+        await laptop.page.evaluate(() => document.activeElement?.blur());
+        await laptop.page.keyboard.press('d');
+      }
       await laptop.page.click('#lat-start');
       await phone.page.waitForSelector('#latency-screen:not([hidden])', { timeout: 5000 });
       await laptop.page.waitForFunction(() => /Median delay/.test(document.getElementById('lat-result').textContent), null, { timeout: 30_000 });
@@ -275,10 +352,20 @@ export default async function browserCases({ check, servers, root }) {
       await isLive(laptop.page);
     });
 
-    await check('browser: laptop reload resumes without asking again', async () => {
+    await check('browser: laptop reload resumes without asking again, still turned', async () => {
+      await laptop.page.evaluate(() => document.activeElement?.blur());
+      await laptop.page.keyboard.press('r');
+      assert.equal((await pictureBox(laptop.page)).rot, '90');
       await laptop.page.reload();
       await isLive(laptop.page, 30_000);
       assert.equal(await laptop.page.evaluate(() => document.getElementById('approve-dialog').open), false);
+      assert.equal((await pictureBox(laptop.page)).rot, '90', 'the turn is kept');
+      await laptop.page.waitForFunction(() => {
+        const r = document.getElementById('video').getBoundingClientRect();
+        return r.width > r.height;
+      }, null, { timeout: 5000 });
+      await laptop.page.keyboard.press('Shift+R');
+      assert.equal((await pictureBox(laptop.page)).rot, '0');
     });
 
     await check('browser: iPhone page reload (iOS discarding the tab) resumes the same session', async () => {
@@ -477,6 +564,8 @@ export default async function browserCases({ check, servers, root }) {
       await page.click('#name-form button');
       await teacher.next((m) => m.t === 'class' && m.students?.some((s) => s.name === 'Maya'), 5000);
       await page.screenshot({ path: path.join(shots, '09-student-waiting.png') });
+      teacher.send({ t: 'view', rotation: 270 });
+      await page.waitForFunction(() => document.getElementById('stage').dataset.rotation === '270', null, { timeout: 5000 });
       teacher.send({ t: 'end' });
       await page.waitForFunction(() => document.getElementById('wait-title').textContent.includes('Class ended'), null, { timeout: 8000 });
       await ctx.close();

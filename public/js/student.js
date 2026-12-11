@@ -8,6 +8,7 @@ import { Signal, wsUrl } from './core/signal.js';
 import { lowLatency } from './core/rtc.js';
 import { sfuCall } from './core/api.js';
 import { frameCryptoSupport, peerConfigExtras, setFrameKey, attachFrameCrypto, onFrameStats } from './core/frame-e2ee.js';
+import { VideoFit } from './core/fit.js';
 
 const LINK_KEY = 'mirror.student.link';
 const NAME_KEY = 'mirror.student.name';
@@ -27,9 +28,13 @@ const el = {
   statusDot: $('#status-dot'),
   statusText: $('#status-text'),
   btnFull: $('#btn-full'),
+  btnFullLabel: $('#btn-full-label'),
 };
 
 const wake = createWakeLock();
+// Turned the way the teacher turns it; zoomed in automatically when a
+// sideways iPhone arrives with black bars above and below.
+const fit = new VideoFit(el.video, el.stage);
 const S = {
   roomId: null,
   token: null,
@@ -152,6 +157,7 @@ function sendName() {
 }
 
 function onClass(c) {
+  if (c.rotation != null) fit.setRotation(c.rotation);
   S.live = Boolean(c.live);
   if (S.live && c.pubVersion !== S.pulledVersion) {
     pull();
@@ -226,11 +232,24 @@ el.nameForm.addEventListener('submit', (e) => {
   toast(name ? 'Name saved.' : 'Name cleared.');
 });
 
-el.btnFull.addEventListener('click', () => {
+function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   else el.stage.requestFullscreen?.().catch(() => {});
+}
+
+el.btnFull.addEventListener('click', toggleFullscreen);
+el.stage.addEventListener('dblclick', (e) => {
+  if (e.target === el.video || e.target === el.stage) toggleFullscreen();
 });
-el.video.addEventListener('dblclick', () => el.btnFull.click());
+document.addEventListener('keydown', (e) => {
+  if (el.stage.hidden || e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+});
+document.addEventListener('fullscreenchange', () => {
+  const on = Boolean(document.fullscreenElement);
+  setText(el.btnFullLabel, on ? 'Exit full screen' : 'Full screen');
+  el.btnFull.title = on ? 'Exit full screen (F or Esc)' : 'Full screen (F)';
+});
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') S.signal?.checkNow();
@@ -243,4 +262,5 @@ window.addEventListener('hashchange', () => {
   location.reload();
 });
 
+fit.start();
 boot();

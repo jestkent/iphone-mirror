@@ -66,8 +66,12 @@ Tick these off once, then again after any big change.
 - [ ] Leave the laptop on the QR page for over 2 minutes: the code changes; scanning the old one says it expired
 
 **Streaming**
-- [ ] Rotate the iPhone: the laptop picture rotates
-- [ ] Full screen (F), picture in picture, double-click for full screen
+- [ ] Turn the iPhone sideways in an app that rotates (Photos, YouTube). Note which of these the laptop shows:
+  - a wide picture filling the screen (iOS turned it, or the laptop zoomed in on a shrunken band by itself), or
+  - the picture lying on its side: press **R** (or Shift+R) and check it turns upright, and fills the width
+- [ ] Turn the iPhone upright again: a zoomed picture zooms back out within a second or two; a turned one needs **Shift+R**
+- [ ] Settings, **Fill the screen when the iPhone is sideways** off: no zooming
+- [ ] Full screen (F, the **Full screen** button, or double-click anywhere on the picture), picture in picture
 - [ ] Stop on the phone: laptop says paused; Start resumes
 - [ ] Reload the laptop page while mirroring: it resumes without asking again
 - [ ] Close the Safari tab on the phone, reopen it from the QR: tap Start, it resumes
@@ -103,12 +107,12 @@ The end-to-end run needs Google Chrome (or Playwright's Chromium) and the `playw
 What's covered:
 
 - **Crypto**: handshake, matching codes, tampered and replayed messages rejected, wrong secret can't join, re-key timing
-- **Server**: input validation, cross-site blocking, tokens, one phone per room, approval locking, block, expiry, ended-room reuse, size and rate limits, access code, TURN minting, filtering and revocation, class-mode authorization, lock, size limit, removal, names
-- **Browsers**: full pairing and approval, live H.264 video, no SDP or IP candidates visible to the relay, quality presets, delay test (measures real latency through the whole pipeline), background test, second phone refused, stop and resume, laptop reload, phone reload, remembered device, disconnect, expired codes, blocking, tampered relay messages, USB cable mode with black-bar trimming, class-mode frame encryption (and nothing visible with a wrong key), access code prompt, student page
-- **Helpers**: delay-pattern decoding with noise, black-bar measurement, TURN server filtering
+- **Server**: input validation, cross-site blocking, tokens, one phone per room, approval locking, block, expiry, ended-room reuse, size and rate limits, access code, TURN minting, filtering and revocation, class-mode authorization, lock, size limit, removal, names, picture turning (teacher only, reaches every student)
+- **Browsers**: full pairing and approval, live H.264 video, no SDP or IP candidates visible to the relay, quality presets, turning the picture (buttons, R and Shift+R, kept after a reload), zooming in when a sideways iPhone arrives with black bars and back out when it's upright, full screen from the F key, delay test (measures real latency through the whole pipeline), background test, second phone refused, stop and resume, laptop reload, phone reload, remembered device, disconnect, expired codes, blocking, tampered relay messages, USB cable mode with black-bar trimming, class-mode frame encryption (and nothing visible with a wrong key), access code prompt, student page
+- **Helpers**: delay-pattern decoding with noise, black-bar measurement, sideways-iPhone detection (and leaving upright videos alone), picture fitting at every rotation, TURN server filtering
 
 What isn't, and can't be, without your devices and accounts:
 
-- Real iOS Safari behaviour: background sharing, lock screen, heat, the system picker
+- Real iOS Safari behaviour: background sharing, lock screen, heat, the system picker, and what iOS sends when the iPhone turns sideways
 - Real Cloudflare TURN and SFU services (the tests use a local stand-in that checks every request the server makes)
 - Class mode end to end through the real SFU

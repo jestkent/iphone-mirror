@@ -28,6 +28,7 @@ const PENDING_GRACE_MS = 90 * 1000;      // time to approve an iPhone that alrea
 const TOMBSTONE_MS = 48 * 3600 * 1000;   // remember ended rooms so their IDs can't be reused
 const STUN_ONLY = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 const BUCKET = { capacity: 80, refillPerSec: 30 };
+const ROTATIONS = [0, 90, 180, 270];
 
 const ENDED_TEXT = {
   viewer: 'The laptop ended this session.',
@@ -140,7 +141,7 @@ export class Room extends DurableObject {
       turn: null,
       turnMints: 0,
       idleSince: now,
-      cls: mode === 'class' ? { locked: false, publisher: null, pubVersion: 0 } : null,
+      cls: mode === 'class' ? { locked: false, publisher: null, pubVersion: 0, rotation: 0 } : null,
     };
     await this.save();
     await this.scheduleAlarm();
@@ -320,6 +321,16 @@ export class Room extends DurableObject {
         }
         return this.broadcastClass();
 
+      case 'view': {
+        // Which way up the teacher shows the picture; students follow.
+        if (att.role !== 'viewer' || !meta.cls) return;
+        const { rotation } = m;
+        if (!ROTATIONS.includes(rotation) || (meta.cls.rotation || 0) === rotation) return;
+        meta.cls.rotation = rotation;
+        await this.save();
+        return this.broadcastClass();
+      }
+
       case 'name':
         if (att.role !== 'student') return;
         att.name = cleanName(m.name);
@@ -408,7 +419,13 @@ export class Room extends DurableObject {
   classState(role, exclude) {
     const c = this.meta.cls;
     const students = this.sockets('student', exclude);
-    const state = { locked: c.locked, live: Boolean(c.publisher), pubVersion: c.pubVersion, count: students.length };
+    const state = {
+      locked: c.locked,
+      live: Boolean(c.publisher),
+      pubVersion: c.pubVersion,
+      rotation: c.rotation || 0,
+      count: students.length,
+    };
     if (role === 'viewer') {
       state.students = students.map((s) => {
         const a = s.deserializeAttachment() || {};

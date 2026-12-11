@@ -57,7 +57,10 @@
   <section id="stage" class="stage" hidden aria-label="Mirrored iPhone screen">
     <video id="video" playsinline muted autoplay></video>
 
-    <div class="chip-top" id="phone-chip" hidden></div>
+    <div class="top-chips">
+      <div class="chip" id="phone-chip" hidden></div>
+      <div class="chip hint" id="hint" hidden>Press <kbd>F</kbd> for full screen and <kbd>R</kbd> to turn the picture</div>
+    </div>
 
     <div class="overlay" id="overlay">
       <div class="card">
@@ -93,8 +96,15 @@
       <button class="btn icon" type="button" id="btn-pip" aria-label="Picture in picture" title="Picture in picture">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></svg>
       </button>
-      <button class="btn icon" type="button" id="btn-full" aria-label="Full screen" title="Full screen (F)">
+      <button class="btn icon" type="button" id="btn-rot-left" aria-label="Turn picture left" title="Turn left (Shift+R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="11" y="8.5" width="10" height="11" rx="2"/><path d="M16 4.5h-5.5a5 5 0 0 0-5 5v4"/><path d="M8.5 11l-3 3-3-3"/></svg>
+      </button>
+      <button class="btn icon" type="button" id="btn-rot-right" aria-label="Turn picture right" title="Turn right (R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.5" width="10" height="11" rx="2"/><path d="M8 4.5h5.5a5 5 0 0 1 5 5v4"/><path d="M15.5 11l3 3 3-3"/></svg>
+      </button>
+      <button class="btn" type="button" id="btn-full" title="Full screen (F)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <span id="btn-full-label">Full screen</span>
       </button>
       <button class="btn danger" type="button" id="btn-stop">Stop</button>
     </div>
@@ -200,6 +210,11 @@
       <h3>Remembered iPhones</h3>
       <p class="small">These connect without asking. Remove one to be asked again.</p>
       <ul class="list" id="trusted-list"></ul>
+    </div>
+    <div class="settings-section">
+      <h3>Picture</h3>
+      <label class="check"><input type="checkbox" id="opt-fit" checked> Fill the screen when the iPhone is sideways</label>
+      <p class="small">If a sideways iPhone shows up small, with black bars above and below, zoom in to fill this screen.</p>
     </div>
     <div class="settings-section">
       <h3>Connection</h3>

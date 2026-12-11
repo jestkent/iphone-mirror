@@ -320,6 +320,28 @@ export default async function serverCases({ check, servers }) {
     await viewer.closedWithin();
   });
 
+  await check('server: the teacher turns the picture for every student, and only the teacher can', async () => {
+    const { roomId, viewer, joined } = await openRoom(CF, { mode: 'class', access: 'letmein' });
+    assert.equal(joined.cls.rotation, 0);
+    const student = new Client(`${wsBase(CF)}/ws/${roomId}?role=student`);
+    await student.opened;
+    assert.equal((await student.next('joined')).cls.rotation, 0);
+    student.send({ t: 'view', rotation: 180 });
+    viewer.send({ t: 'view', rotation: 45 });
+    viewer.send({ t: 'view', rotation: '90' });
+    await sleep(300);
+    viewer.send({ t: 'view', rotation: 90 });
+    const turned = await student.next((m) => m.t === 'class' && m.rotation !== 0);
+    assert.equal(turned.rotation, 90, 'only the valid turn from the teacher arrives');
+    const late = new Client(`${wsBase(CF)}/ws/${roomId}?role=student`);
+    await late.opened;
+    assert.equal((await late.next('joined')).cls.rotation, 90, 'students who join later get it too');
+    late.close();
+    student.close();
+    viewer.send({ t: 'end' });
+    await viewer.closedWithin();
+  });
+
   await check('server: a second viewer tab replaces the first, which is told why', async () => {
     const { roomId, viewer, viewerToken } = await openRoom(MAIN);
     const second = new Client(`${wsBase(MAIN)}/ws/${roomId}?role=viewer&token=${viewerToken}`);

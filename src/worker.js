@@ -7,7 +7,7 @@ export { Room, Limiter };
 
 // Not exported: every named export of the main module must be a Worker
 // entrypoint or Durable Object class.
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 
 const ROLES = new Set(['viewer', 'sender', 'student']);
 const SFU_OPS = new Set(['publish', 'pull', 'answer', 'status']);

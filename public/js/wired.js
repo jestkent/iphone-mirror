@@ -3,6 +3,7 @@
 
 import { $, store, toast, createWakeLock, registerServiceWorker } from './core/util.js';
 import { measureBars } from './core/crop.js';
+import { fitTransform, normRotation } from './core/fit.js';
 
 const DEVICE_KEY = 'mirror.wired.device';
 const CROP_KEY = 'mirror.wired.autocrop';
@@ -23,6 +24,7 @@ const el = {
   sound: $('#sound'),
   rotate: $('#rotate'),
   full: $('#full'),
+  fullLabel: $('#full-label'),
   stop: $('#stop'),
 };
 
@@ -267,17 +269,17 @@ function layout() {
   if (!vw || !vh) return;
   const W = el.cropBox.clientWidth;
   const H = el.cropBox.clientHeight;
-  const crop = el.autocrop.checked && S.crop ? S.crop : { x: 0, y: 0, w: vw, h: vh };
-  const rot = ((S.rotate % 360) + 360) % 360;
-  const swapped = rot === 90 || rot === 270;
-  const cw = swapped ? crop.h : crop.w;
-  const ch = swapped ? crop.w : crop.h;
-  const s = Math.min(W / cw, H / ch);
-  const cx = (crop.x + crop.w / 2) * s;
-  const cy = (crop.y + crop.h / 2) * s;
-  el.video.style.width = `${vw * s}px`;
-  el.video.style.height = `${vh * s}px`;
-  el.video.style.transform = `translate(${W / 2}px, ${H / 2}px) rotate(${rot}deg) translate(${-cx}px, ${-cy}px)`;
+  if (!W || !H) return;
+  const crop = el.autocrop.checked && S.crop ? S.crop : null;
+  const t = fitTransform({ vw, vh, W, H, crop, rotation: S.rotate });
+  el.video.style.width = `${t.width}px`;
+  el.video.style.height = `${t.height}px`;
+  el.video.style.transform = t.transform;
+}
+
+function rotateBy(delta) {
+  S.rotate = normRotation(S.rotate + delta);
+  layout();
 }
 
 // ------------------------------------------------------------ controls UI
@@ -305,23 +307,26 @@ el.autocrop.addEventListener('change', () => {
   layout();
 });
 el.sound.addEventListener('change', () => (el.sound.checked ? startSound() : stopSound()));
-el.rotate.addEventListener('click', () => {
-  S.rotate = (S.rotate + 90) % 360;
-  layout();
-});
+el.rotate.addEventListener('click', () => rotateBy(90));
 el.full.addEventListener('click', toggleFullscreen);
 el.video.addEventListener('loadedmetadata', layout);
 el.video.addEventListener('resize', () => {
   S.crop = null;
   layout();
 });
-el.video.addEventListener('dblclick', toggleFullscreen);
+el.cropBox.addEventListener('dblclick', toggleFullscreen);
 window.addEventListener('resize', layout);
-document.addEventListener('fullscreenchange', layout);
+document.addEventListener('fullscreenchange', () => {
+  const on = Boolean(document.fullscreenElement);
+  el.fullLabel.textContent = on ? 'Exit full screen' : 'Full screen';
+  el.full.title = on ? 'Exit full screen (F or Esc)' : 'Full screen (F)';
+  layout();
+});
 for (const evt of ['pointermove', 'pointerdown', 'keydown']) el.stage.addEventListener(evt, bumpIdle);
 document.addEventListener('keydown', (e) => {
   if (el.stage.hidden || e.target.closest?.('select, input') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+  else if (e.key === 'r' || e.key === 'R') rotateBy(e.shiftKey ? -90 : 90);
 });
 navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
   if (!S.stream) return;

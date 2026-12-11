@@ -50,8 +50,11 @@ function startWrangler(name, { port, vars }, inspectorPort) {
     '--log-level', 'warn',
   ];
   for (const [k, v] of Object.entries(vars)) args.push('--var', `${k}:${v}`);
+  // Its own process group, so cleanup can stop npx, wrangler and workerd
+  // together (killing npx alone leaves the others holding the ports).
   const child = spawn('npx', args, {
     cwd: ROOT,
+    detached: true,
     env: {
       ...process.env,
       WRANGLER_SEND_METRICS: 'false',
@@ -68,6 +71,15 @@ function startWrangler(name, { port, vars }, inspectorPort) {
   return { child, output: () => output };
 }
 
+async function portFree(port) {
+  try {
+    await fetch(`http://127.0.0.1:${port}/api/config`);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 async function waitReady(url, getOutput, timeoutMs = 60_000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -82,7 +94,9 @@ async function waitReady(url, getOutput, timeoutMs = 60_000) {
 
 function cleanup() {
   for (const c of children) {
-    try { c.kill('SIGTERM'); } catch { /* ignore */ }
+    try { process.kill(-c.pid, 'SIGTERM'); } catch {
+      try { c.kill('SIGTERM'); } catch { /* ignore */ }
+    }
   }
   try { rmSync(stateDir, { recursive: true, force: true }); } catch { /* ignore */ }
 }
@@ -103,6 +117,11 @@ async function check(name, fn) {
 }
 
 async function main() {
+  for (const cfg of Object.values(servers)) {
+    if (!(await portFree(cfg.port))) {
+      throw new Error(`Port ${cfg.port} is already serving something (a leftover test server?). Stop it and run again.`);
+    }
+  }
   const mock = await startMockCf(MOCK_PORT);
   let inspector = 9240;
   const started = [];

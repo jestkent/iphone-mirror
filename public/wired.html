@@ -47,11 +47,12 @@
       <select id="device" title="Capture device"></select>
       <label class="toggle"><input type="checkbox" id="autocrop" checked> Trim black bars</label>
       <label class="toggle"><input type="checkbox" id="sound"> Sound</label>
-      <button class="btn icon" type="button" id="rotate" aria-label="Rotate" title="Rotate">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></svg>
+      <button class="btn icon" type="button" id="rotate" aria-label="Turn picture right" title="Turn right (R)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.5" width="10" height="11" rx="2"/><path d="M8 4.5h5.5a5 5 0 0 1 5 5v4"/><path d="M15.5 11l3 3 3-3"/></svg>
       </button>
-      <button class="btn icon" type="button" id="full" aria-label="Full screen" title="Full screen (F)">
+      <button class="btn" type="button" id="full" title="Full screen (F)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <span id="full-label">Full screen</span>
       </button>
       <button class="btn danger" type="button" id="stop">Stop</button>
     </div>
