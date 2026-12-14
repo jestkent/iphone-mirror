@@ -29,6 +29,10 @@ const TOMBSTONE_MS = 48 * 3600 * 1000;   // remember ended rooms so their IDs ca
 const STUN_ONLY = [{ urls: ['stun:stun.cloudflare.com:3478'] }];
 const BUCKET = { capacity: 80, refillPerSec: 30 };
 const ROTATIONS = [0, 90, 180, 270];
+// Class-mode video relay requests per person per minute. Normal use is a
+// few (connect, answer, a status check every 10 seconds); each one costs a
+// call to Cloudflare's SFU, so a student link can't be used to flood it.
+const SFU_OPS_PER_MIN = 30;
 
 const ENDED_TEXT = {
   viewer: 'The laptop ended this session.',
@@ -80,6 +84,7 @@ export class Room extends DurableObject {
     super(ctx, env);
     this.meta = null;
     this.buckets = new WeakMap();
+    this.sfuHits = new Map();
     this.departed = new Set();
     this.minting = null;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
@@ -443,6 +448,15 @@ export class Room extends DurableObject {
     }
   }
 
+  sfuAllowed(key) {
+    const now = Date.now();
+    const recent = (this.sfuHits.get(key) || []).filter((t) => now - t < 60_000);
+    const ok = recent.length < SFU_OPS_PER_MIN;
+    if (ok) recent.push(now);
+    this.sfuHits.set(key, recent);
+    return ok;
+  }
+
   async identify(token) {
     if (!token || typeof token !== 'string') return null;
     const hash = await sha256b64(token);
@@ -463,6 +477,7 @@ export class Room extends DurableObject {
     if (!sfuConfigured(this.env)) return { status: 501, body: { error: 'class_unavailable' } };
     const who = await this.identify(token);
     if (!who) return { status: 401, body: { error: 'unauthorized' } };
+    if (!this.sfuAllowed(who.key)) return { status: 429, body: { error: 'rate_limited' } };
 
     const sdpOk = (s) => typeof s === 'string' && s.length > 10 && s.length < 100_000;
     const sfu = new Sfu(this.env);

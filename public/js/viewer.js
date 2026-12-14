@@ -834,7 +834,7 @@ function judgeBackground(bg, now) {
     return { pass: null, text: `Too short to judge: ${base}. Stay in other apps for at least 30 seconds.` };
   }
   if (frames < 10) {
-    return { pass: false, text: `Video stopped while Safari was in the background (${base}). Use USB cable mode, or see the native app option in the docs.` };
+    return { pass: false, text: `Video stopped while Safari was in the background (${base}). Use capture card mode, or see the native app option in the docs.` };
   }
   if (bg.longestGap > 5000 || fps < 3) {
     return { pass: null, text: `Video kept coming but stalled at times (${base}). Retry while scrolling so the screen keeps changing.` };
@@ -852,11 +852,17 @@ const OVERLAY = {
     class: 'Tap Start mirroring on your iPhone. Students see it as soon as it starts.',
   },
   connecting: { spin: true, title: 'Connecting', text: 'Setting up an encrypted connection with your iPhone.' },
-  reconnecting: { spin: true, title: 'Reconnecting', text: 'The connection dropped. Trying again.' },
+  reconnecting: {
+    spin: true,
+    title: 'Reconnecting',
+    text: 'The connection dropped. Trying again.',
+    // The phone said it went to the background or locked just before.
+    locked: "Your iPhone may have locked. Unlock it and the picture comes back. Setting the iPhone's Auto-Lock to Never stops this.",
+  },
   paused: {
     spin: false,
     title: 'Mirroring paused',
-    text: 'Your iPhone stopped sharing its screen. Tap Start mirroring on the iPhone to continue.',
+    text: "Your iPhone stopped sharing its screen, which happens when its screen locks. Tap Start mirroring on the iPhone to continue, and set its Auto-Lock to Never (Settings > Display & Brightness) so it stays on.",
   },
 };
 
@@ -876,7 +882,8 @@ function render() {
     if (o) {
       el.overlaySpinner.hidden = !o.spin;
       setText(el.overlayTitle, o.title);
-      setText(el.overlayText, o.text || (s.mode === 'class' ? o.class : o.p2p));
+      const locked = phase === 'reconnecting' && s.phoneHidden;
+      setText(el.overlayText, locked ? o.locked : o.text || (s.mode === 'class' ? o.class : o.p2p));
     }
     wake.on();
   } else {
@@ -1127,8 +1134,14 @@ function handleCreateError(res) {
   }
   if (res.status === 429) {
     const wait = Math.max(5, Number(res.retryAfter) || 30);
-    showQrPlaceholder('Too many codes');
-    showPairNotice(`Too many new codes from this network. Trying again in ${wait} seconds.`);
+    const when = wait >= 90 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`;
+    if (res.error === 'access_locked') {
+      showQrPlaceholder('Access code locked');
+      showPairNotice(`Too many wrong access codes from this network. Trying again in ${when}.`);
+    } else {
+      showQrPlaceholder('Too many codes');
+      showPairNotice(`Too many new codes from this network. Trying again in ${when}.`);
+    }
     setTimeout(() => startNewSession('retry'), wait * 1000);
     return;
   }

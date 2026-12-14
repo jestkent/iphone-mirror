@@ -215,6 +215,46 @@ export default async function serverCases({ check, servers }) {
     assert.equal((await createRoom(CF, { roomId: rid(), access: 'letmein' })).status, 201);
   });
 
+  // Locally, wrangler passes CF-Connecting-IP through, so each check can act
+  // as its own network. On Cloudflare that header is always the real address.
+  await check('server: ten wrong access codes lock a network out, even for the right code', async () => {
+    const tryCode = (ip, access) => createRoom(CF, { roomId: rid(), access }, { 'CF-Connecting-IP': ip });
+    for (const ip of ['198.51.100.20', '2001:db8:7:8::1']) {
+      for (let i = 0; i < 10; i++) assert.equal((await tryCode(ip, `guess${i}`)).status, 401, `guess ${i + 1}`);
+    }
+    const locked = await tryCode('198.51.100.20', 'letmein');
+    assert.equal(locked.status, 429);
+    assert.equal(locked.body.error, 'access_locked');
+    const wait = Number(locked.headers.get('retry-after'));
+    assert.ok(wait > 800 && wait <= 900, `locked for about 15 minutes (${wait} s)`);
+    assert.equal((await tryCode('2001:db8:7:8:ffff::2', 'letmein')).status, 429, 'a neighbour in the same IPv6 /64 is locked too');
+    assert.equal((await tryCode('198.51.100.21', 'letmein')).status, 201, 'other networks are unaffected');
+    assert.equal((await tryCode('2001:db8:7:9::1', 'letmein')).status, 201, 'the next IPv6 /64 is unaffected');
+  });
+
+  await check('server: IPv6 addresses in one /64 share the new-session limit', async () => {
+    const make = (ip) => createRoom(SHORT, { roomId: rid() }, { 'CF-Connecting-IP': ip });
+    for (let i = 1; i <= 5; i++) assert.equal((await make(`2001:db8:a:b::${i}`)).status, 201);
+    const r = await make('2001:db8:a:b:1234::99');
+    assert.equal(r.status, 429, 'a fresh address in the same /64 is still counted');
+    assert.equal(r.body.error, 'rate_limited');
+    assert.equal((await make('2001:db8:a:c::1')).status, 201);
+  });
+
+  await check('server: oversized request bodies are refused without being read whole', async () => {
+    const declared = await createRoom(MAIN, JSON.stringify({ roomId: rid(), pad: 'x'.repeat(5000) }));
+    assert.equal(declared.status, 400);
+    assert.equal(declared.body.error, 'too_large');
+    // No Content-Length: a streamed body is cut off once it passes the limit.
+    const chunk = new TextEncoder().encode('x'.repeat(2048));
+    let sent = 0;
+    const body = new ReadableStream({ pull(c) { if (sent++ < 4) c.enqueue(chunk); else c.close(); } });
+    const res = await fetch(`${MAIN}/api/rooms`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, duplex: 'half' });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, 'too_large');
+    assert.equal((await createRoom(MAIN, { roomId: rid() })).status, 201, 'normal requests still work');
+  });
+
   await check('server: TURN credentials are minted for the phone, filtered, and revoked at the end', async () => {
     resetCalls();
     const { roomId, viewer, joined } = await openRoom(CF, { access: 'letmein' });
@@ -282,6 +322,21 @@ export default async function serverCases({ check, servers }) {
 
     student.close();
     phone.close();
+    viewer.send({ t: 'end' });
+    await viewer.closedWithin();
+  });
+
+  await check('server: class-mode video relay requests are limited per person', async () => {
+    const { roomId, viewer, viewerToken } = await openRoom(CF, { mode: 'class', access: 'letmein' });
+    const student = new Client(`${wsBase(CF)}/ws/${roomId}?role=student`);
+    await student.opened;
+    const { token } = await student.next('joined');
+    const statuses = [];
+    for (let i = 0; i < 31; i++) statuses.push((await sfu(CF, roomId, 'pull', token)).status);
+    assert.deepEqual([...new Set(statuses.slice(0, 30))], [409], 'normal answers (not live yet) while under the limit');
+    assert.equal(statuses[30], 429, 'the 31st request in a minute is refused');
+    assert.equal((await sfu(CF, roomId, 'pull', viewerToken)).status, 409, "one person's limit doesn't affect another");
+    student.close();
     viewer.send({ t: 'end' });
     await viewer.closedWithin();
   });

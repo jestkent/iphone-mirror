@@ -2,7 +2,7 @@
 
 ## Part 1: the 10-minute iPhone test (do this first)
 
-This answers the one question no simulator can: does Safari on your iPhone keep sharing the screen while you're in other apps? If yes, browser-only mirroring does everything you need. If no, use USB cable mode (or a native app, see the end).
+This answers the one question no simulator can: does Safari on your iPhone keep sharing the screen while you're in other apps? If yes, browser-only mirroring does everything you need. If no, use capture card mode (or a native app, see the end).
 
 Set up: deploy (see DEPLOY.md), open your address on the laptop, and press **D** (or the bar-chart button) once mirroring starts to open Connection details.
 
@@ -24,7 +24,7 @@ Expect: the laptop shows the phone within a few seconds. Connection details show
 | Verdict | Meaning | What next |
 |---|---|---|
 | **Passed** | Safari keeps sharing in the background. | Browser-only mirroring works on your phone. |
-| **Video stopped while Safari was in the background** | iOS pauses web screen sharing outside Safari. | Use USB cable mode, or consider the native app option below. |
+| **Video stopped while Safari was in the background** | iOS pauses web screen sharing outside Safari. | Use capture card mode, or consider the native app option below. |
 | **Stalled at times** | Frames slowed or paused. | Retry while scrolling continuously; if it repeats, note when it happens. |
 
 ### 3. Delay test (1 minute)
@@ -49,7 +49,7 @@ Click **Copy report** in Connection details and paste it somewhere. It includes 
 
 Options, best first:
 
-1. **USB cable mode** (`/wired`): USB-C to HDMI adapter, HDMI capture card, done. Fastest and most private, works offline.
+1. **Capture card mode** (`/wired`): USB-C to HDMI adapter, HDMI capture card, done. A plain USB cable from the iPhone to the laptop can't carry the screen. Fastest and most private, works offline.
 2. **Native app**: iOS 27's ScreenCaptureKit lets an app keep capturing in the background. It would reuse this server, the laptop page and the encryption, only the phone side changes. It needs a Mac with Xcode and an Apple Developer account.
 
 ## Part 2: full checklist on real devices
@@ -82,7 +82,7 @@ Tick these off once, then again after any big change.
 - [ ] School or guest Wi-Fi with TURN set up: connects, says Relayed if needed
 - [ ] Settings, **Always relay through Cloudflare**: Path says Relayed
 
-**USB cable mode**
+**Capture card mode**
 - [ ] Capture card is picked automatically (not the laptop webcam)
 - [ ] Black bars are trimmed; the toggle shows the full picture
 - [ ] Sound toggle plays the phone's audio through the laptop
@@ -107,9 +107,9 @@ The end-to-end run needs Google Chrome (or Playwright's Chromium) and the `playw
 What's covered:
 
 - **Crypto**: handshake, matching codes, tampered and replayed messages rejected, wrong secret can't join, re-key timing
-- **Server**: input validation, cross-site blocking, tokens, one phone per room, approval locking, block, expiry, ended-room reuse, size and rate limits, access code, TURN minting, filtering and revocation, class-mode authorization, lock, size limit, removal, names, picture turning (teacher only, reaches every student)
-- **Browsers**: full pairing and approval, live H.264 video, no SDP or IP candidates visible to the relay, quality presets, turning the picture (buttons, R and Shift+R, kept after a reload), zooming in when a sideways iPhone arrives with black bars and back out when it's upright, full screen from the F key, delay test (measures real latency through the whole pipeline), background test, second phone refused, stop and resume, laptop reload, phone reload, remembered device, disconnect, expired codes, blocking, tampered relay messages, USB cable mode with black-bar trimming, class-mode frame encryption (and nothing visible with a wrong key), access code prompt, student page
-- **Helpers**: delay-pattern decoding with noise, black-bar measurement, sideways-iPhone detection (and leaving upright videos alone), picture fitting at every rotation, TURN server filtering
+- **Server**: input validation, cross-site blocking, tokens, one phone per room, approval locking, block, expiry, ended-room reuse, size and rate limits, access code (and the lockout after 10 wrong codes, IPv6 neighbours included), IPv6 counted per /64, oversized bodies cut off with or without a declared size, TURN minting, filtering and revocation, class-mode authorization, class-mode relay requests limited per person, lock, size limit, removal, names, picture turning (teacher only, reaches every student)
+- **Browsers**: full pairing and approval, live H.264 video, no SDP or IP candidates visible to the relay, quality presets, turning the picture (buttons, R and Shift+R, kept after a reload), zooming in when a sideways iPhone arrives with black bars and back out when it's upright, full screen from the F key, delay test (measures real latency through the whole pipeline), background test, second phone refused, stop and resume, laptop reload, phone reload, remembered device, disconnect, expired codes, blocking, tampered relay messages, capture card mode with black-bar trimming (and a clear message when only the laptop camera is found), class-mode frame encryption (and nothing visible with a wrong key), access code prompt, student page
+- **Helpers**: delay-pattern decoding with noise, black-bar measurement, sideways-iPhone detection (and leaving upright videos alone), picture fitting at every rotation, network grouping for rate limits, removing invisible and direction-changing characters from names, TURN server filtering
 
 What isn't, and can't be, without your devices and accounts:
 

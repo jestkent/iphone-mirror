@@ -1,4 +1,4 @@
-// USB cable mode: the iPhone's USB-C video output goes through an HDMI
+// Capture card mode: the iPhone's USB-C video output goes through an HDMI
 // capture card, which the browser sees as a webcam. No network involved.
 
 import { $, store, toast, createWakeLock, registerServiceWorker } from './core/util.js';
@@ -8,13 +8,17 @@ import { fitTransform, normRotation } from './core/fit.js';
 const DEVICE_KEY = 'mirror.wired.device';
 const CROP_KEY = 'mirror.wired.autocrop';
 const CAPTURE_HINT = /capture|hdmi|usb video|cam link|elgato|ugreen|avermedia|uvc|macrosilicon|ms210|hagibis|genki|ripsaw|live gamer|video grabber/i;
-const BUILT_IN = /facetime|integrated|built-?in|front|rear|back camera|ir camera|virtual|obs|snap camera/i;
+// A laptop's own camera. Windows often names these "USB2.0 HD UVC WebCam"
+// or "Integrated Camera", so "webcam" and "camera" count, even next to UVC.
+const BUILT_IN = /facetime|integrated|built-?in|front|rear|back camera|ir camera|virtual|obs|snap camera|webcam|web cam|camera/i;
+const NO_CARD_TEXT = "Only this laptop's own camera showed up, not a capture card. A USB cable from your iPhone to the laptop can't carry its screen: you need the USB-C to HDMI adapter and capture card described above. If they're plugged in, check the HDMI cable and choose Show iPhone again.";
 
 const el = {
   topbar: $('#topbar'),
   setup: $('#setup'),
   start: $('#start'),
   notice: $('#setup-notice'),
+  useAnyway: $('#use-anyway'),
   stage: $('#stage'),
   cropBox: $('#crop-box'),
   video: $('#video'),
@@ -73,9 +77,13 @@ async function videoInputs() {
   }
 }
 
+// The capture card among the video inputs, or null when only the laptop's
+// own cameras are there. Something that isn't obviously a laptop camera
+// counts, since cheap capture cards often have odd names.
 function pickCapture(devices) {
-  return devices.find((d) => CAPTURE_HINT.test(d.label))
-    || devices.find((d) => d.label && !BUILT_IN.test(d.label))
+  const notBuiltIn = (d) => d.label && !BUILT_IN.test(d.label);
+  return devices.find((d) => notBuiltIn(d) && CAPTURE_HINT.test(d.label))
+    || devices.find(notBuiltIn)
     || null;
 }
 
@@ -113,16 +121,29 @@ async function start(deviceId, { auto = true } = {}) {
   const devices = await videoInputs();
 
   // Labels only appear after permission: if the browser picked the built-in
-  // camera, switch to the capture card automatically.
-  if (auto && !deviceId) {
+  // camera, switch to the capture card automatically. With no capture card
+  // at all (often a plain USB cable to the iPhone), say so instead of
+  // showing the laptop's own camera.
+  // A remembered capture card is kept; a remembered laptop camera (from an
+  // earlier try without a card) gets checked again.
+  if (auto && (!deviceId || BUILT_IN.test(track.label || ''))) {
     const best = pickCapture(devices);
     if (best && best.deviceId && best.deviceId !== currentId) {
       stream.getTracks().forEach((t) => t.stop());
       return start(best.deviceId, { auto: false });
     }
+    if (!best) {
+      stream.getTracks().forEach((t) => t.stop());
+      showNotice(NO_CARD_TEXT);
+      el.useAnyway.textContent = `Use ${track.label || 'this camera'} anyway`;
+      el.useAnyway.dataset.device = currentId;
+      el.useAnyway.hidden = false;
+      return;
+    }
   }
 
   S.stream = stream;
+  el.useAnyway.hidden = true;
   store.set(DEVICE_KEY, currentId);
   fillDevices(devices, currentId);
   showNotice('');
@@ -298,7 +319,14 @@ function toggleFullscreen() {
   else el.stage.requestFullscreen?.().catch(() => {});
 }
 
-el.start.addEventListener('click', () => start(store.get(DEVICE_KEY)));
+el.start.addEventListener('click', () => {
+  el.useAnyway.hidden = true;
+  start(store.get(DEVICE_KEY));
+});
+el.useAnyway.addEventListener('click', () => {
+  el.useAnyway.hidden = true;
+  start(el.useAnyway.dataset.device || null, { auto: false });
+});
 el.stop.addEventListener('click', stop);
 el.device.addEventListener('change', () => start(el.device.value, { auto: false }));
 el.autocrop.addEventListener('change', () => {

@@ -6,7 +6,7 @@ Show your iPhone screen on any laptop, in the browser. Display only: the laptop 
 - **Private.** Video goes straight from phone to laptop over WebRTC, encrypted end to end. The pairing secret lives only in the QR code; the server never sees it, and it can't read or alter the signaling it relays.
 - **Fast.** Peer-to-peer, H.264 hardware encoding on the phone and hardware decoding on the laptop, low-latency playback. A built-in delay test measures real glass-to-glass delay.
 - **Works anywhere.** Any modern laptop browser. Optional Cloudflare TURN relay for school and office networks.
-- **Three ways in:** wireless (default), USB cable (an HDMI capture card, works fully offline), and class mode (one phone to a whole class, still end-to-end encrypted).
+- **Three ways in:** wireless (default), capture card (a USB-C to HDMI adapter plus an HDMI capture card; a plain USB cable can't carry the screen, and this works fully offline), and class mode (one phone to a whole class, still end-to-end encrypted).
 
 ## Deploy from a browser (nothing to install)
 
@@ -62,7 +62,7 @@ src/cf-api.js        Cloudflare TURN and SFU API calls
 public/index.html    Laptop page (pairing, viewer, diagnostics)
 public/s.html        iPhone page (screen sharing)
 public/c.html        Student page (class mode)
-public/wired.html    USB cable mode
+public/wired.html    Capture card mode
 public/js/core/      Shared modules: crypto, signaling, WebRTC, delay test, QR, picture fitting
 public/_headers      Security headers for static files
 test/                Unit tests and end-to-end tests (Playwright + Chrome)
@@ -78,7 +78,7 @@ npm run test:e2e    # local Workers runtime + real Chrome (needs Playwright and 
 
 ## Limits worth knowing
 
-- Needs iOS 27+ and Safari on the iPhone for wireless mode. Older iPhones can use USB cable mode.
+- Needs iOS 27+ and Safari on the iPhone for wireless mode. Older iPhones can use capture card mode.
 - Protected video (Netflix, Disney+, the TV app) shows black. That's DRM and can't be worked around.
 - Notifications show on the mirror. Turn on Do Not Disturb first.
 - When the iPhone turns sideways, Safari doesn't tell the laptop. If iOS shrinks the landscape screen into the tall picture, the laptop zooms in on it by itself. If it sends the picture on its side, press **R** on the laptop (Shift+R turns the other way). The Home Screen and some apps never turn sideways on iPhone, so the mirror stays upright there too.

@@ -94,9 +94,14 @@ export function authMessage(roomId, nS, nV) {
 
 const NONCE_RE = /^[A-Za-z0-9_-]{22}$/;
 
-function cleanDevice(dev) {
-  const name = typeof dev?.name === 'string' ? dev.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) : '';
-  const ua = typeof dev?.ua === 'string' ? dev.ua.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 60) : '';
+// Control characters, zero-width characters and text-direction overrides:
+// invisible, and able to make a name in the Allow prompt read as something
+// else. The phone chooses its own name, so it's treated as untrusted text.
+const INVISIBLE = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/g;
+
+export function cleanDevice(dev) {
+  const name = typeof dev?.name === 'string' ? dev.name.replace(INVISIBLE, '').trim().slice(0, 40) : '';
+  const ua = typeof dev?.ua === 'string' ? dev.ua.replace(INVISIBLE, '').trim().slice(0, 60) : '';
   return { name: name || 'iPhone', ua };
 }
 

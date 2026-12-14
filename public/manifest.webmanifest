@@ -14,6 +14,6 @@
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "USB cable mode", "url": "/wired" }
+    { "name": "Capture card mode", "url": "/wired" }
   ]
 }

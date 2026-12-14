@@ -345,6 +345,12 @@ dialog p { color: var(--ink-2); }
 .setup { max-width: 44rem; margin: 0 auto; padding: 8px clamp(16px, 4vw, 40px) 48px; }
 .setup h1 { font-size: var(--step-4); margin-bottom: 18px; }
 .setup > p.muted { margin-bottom: 28px; max-width: 62ch; }
+.setup > p.muted:has(+ .cable-note) { margin-bottom: 14px; }
+.cable-note {
+  margin-bottom: 26px; padding: 10px 14px; border-left: 3px solid var(--lamp);
+  background: var(--panel); border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+#use-anyway { margin-top: 10px; }
 .setup .steps li { font-size: var(--step-0); grid-template-columns: 34px 1fr; }
 .setup .steps li::before { width: 34px; height: 34px; }
 .setup .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 18px; }

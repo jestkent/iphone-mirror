@@ -1,4 +1,4 @@
-// Black-bar detection for USB cable mode.
+// Black-bar detection for capture card mode.
 //
 // iPhones send a 16:9 picture with black bars around the phone image.
 // Measure the bars from the edges inward and trim them symmetrically, so a

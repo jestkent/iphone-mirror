@@ -1,8 +1,8 @@
-// Service worker: keeps the app shell available offline (USB cable mode
+// Service worker: keeps the app shell available offline (capture card mode
 // works with no network at all) and makes repeat visits instant. The API and
 // signaling sockets are never cached.
 
-const VERSION = 'mirror-1.0.1';
+const VERSION = 'mirror-1.0.3';
 const SHELL = [
   '/',
   '/s',

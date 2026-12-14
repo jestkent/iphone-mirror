@@ -1,11 +1,17 @@
 # Secrets for Mirror.
+#
+# Keep the values in this file EMPTY. It's part of the code, so on a public
+# GitHub repository anyone can read it, including its old versions.
+# Type real values on the Cloudflare setup page or in the dashboard instead.
+#
 # Deploy to Cloudflare button: the setup page asks for the ones listed below.
 # Later changes: Cloudflare dashboard > Workers & Pages > your worker >
 # Settings > Variables and Secrets (choose type "Secret").
 # Local development: copy this file to .dev.vars (never commit .dev.vars).
 
-# Recommended. Laptops must enter this once before making codes. Leave
-# empty to allow anyone with your address to start a session.
+# Recommended. Laptops must enter this once before making codes. Use
+# something long and random: each laptop remembers it, so length costs
+# nothing. Leave unset to allow anyone with your address to start a session.
 ACCESS_CODE=
 
 # Optional TURN relay for school and work networks (see docs/DEPLOY.md):

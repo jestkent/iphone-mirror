@@ -1,13 +1,13 @@
 import { Room } from './room.js';
 import { Limiter } from './limiter.js';
-import { json, ROOM_ID_RE, safeEqual, intVar } from './util.js';
+import { json, ROOM_ID_RE, safeEqual, intVar, ipKey } from './util.js';
 import { turnConfigured, sfuConfigured } from './cf-api.js';
 
 export { Room, Limiter };
 
 // Not exported: every named export of the main module must be a Worker
 // entrypoint or Durable Object class.
-const VERSION = '1.0.1';
+const VERSION = '1.0.3';
 
 const ROLES = new Set(['viewer', 'sender', 'student']);
 const SFU_OPS = new Set(['publish', 'pull', 'answer', 'status']);
@@ -68,11 +68,39 @@ async function handleApi(request, env, url) {
   return json({ error: 'not_found' }, 404);
 }
 
-async function readJson(request, maxChars) {
+// Reads a request body, giving up as soon as it passes maxBytes, so an
+// oversized body is never read into memory.
+async function readCapped(request, maxBytes) {
+  const declared = Number(request.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let offset = 0;
+  for (const c of chunks) {
+    all.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+async function readJson(request, maxBytes) {
   const type = (request.headers.get('Content-Type') || '').toLowerCase();
   if (!type.startsWith('application/json')) return { error: 'content_type' };
-  const text = await request.text();
-  if (text.length > maxChars) return { error: 'too_large' };
+  const text = await readCapped(request, maxBytes);
+  if (text === null) return { error: 'too_large' };
   try {
     const value = JSON.parse(text);
     if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'bad_json' };
@@ -89,22 +117,32 @@ async function createRoom(request, env) {
 
   if (typeof roomId !== 'string' || !ROOM_ID_RE.test(roomId)) return json({ error: 'bad_room' }, 400);
   if (mode !== 'p2p' && mode !== 'class') return json({ error: 'bad_mode' }, 400);
-
-  if (env.ACCESS_CODE && !(await safeEqual(String(access), String(env.ACCESS_CODE)))) {
-    return json({ error: 'access_denied', message: 'Enter the access code for this mirror.' }, 401);
-  }
+  // Public anyway (see /api/config), so it can be answered before the access check.
   if (mode === 'class' && !sfuConfigured(env)) {
     return json({ error: 'class_unavailable', message: 'Class mode is not set up on this server.' }, 501);
   }
 
-  const ip = request.headers.get('CF-Connecting-IP') || 'local';
-  const limiter = env.LIMITER.get(env.LIMITER.idFromName(`ip:${ip}`));
-  const limit = await limiter.hit('rooms', intVar(env, 'ROOMS_PER_10_MIN_PER_IP', 60), 10 * 60 * 1000);
-  if (!limit.ok) {
+  // Compared before the limiter is asked, but the answer only goes out if
+  // this network isn't locked out, so a locked-out guesser learns nothing.
+  const accessOk = !env.ACCESS_CODE || (await safeEqual(String(access), String(env.ACCESS_CODE)));
+  const network = ipKey(request.headers.get('CF-Connecting-IP') || 'local');
+  const limiter = env.LIMITER.get(env.LIMITER.idFromName(`net:${network}`));
+  const verdict = await limiter.admit({
+    accessOk,
+    fails: { limit: intVar(env, 'ACCESS_FAILS_PER_15_MIN_PER_IP', 10), windowMs: 15 * 60 * 1000 },
+    rooms: { limit: intVar(env, 'ROOMS_PER_10_MIN_PER_IP', 60), windowMs: 10 * 60 * 1000 },
+  });
+  if (verdict.reason === 'access_denied') {
+    return json({ error: 'access_denied', message: 'Enter the access code for this mirror.' }, 401);
+  }
+  if (!verdict.ok) {
+    const message = verdict.reason === 'access_locked'
+      ? 'Too many wrong access codes from this network. Try again later.'
+      : 'Too many new codes from this network. Try again shortly.';
     return json(
-      { error: 'rate_limited', message: 'Too many new codes from this network. Try again shortly.', retryAfter: limit.retryAfter },
+      { error: verdict.reason, message, retryAfter: verdict.retryAfter },
       429,
-      { 'Retry-After': String(limit.retryAfter) },
+      { 'Retry-After': String(verdict.retryAfter) },
     );
   }
 

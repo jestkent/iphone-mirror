@@ -143,7 +143,7 @@ const FATAL = {
   'no-code': { title: 'Scan the code on your laptop', text: 'Open Mirror on your laptop, then scan its QR code with the Camera app.' },
   unsupported: {
     title: "This iPhone can't share its screen from the browser",
-    text: 'Screen sharing in Safari needs iOS 27 or later. Update iOS and open this page in Safari, or use USB cable mode on the laptop.',
+    text: 'Screen sharing in Safari needs iOS 27 or later. Update iOS and open this page in Safari, or use capture card mode on the laptop.',
   },
   expired: { title: 'This code expired', text: 'Scan the new code on your laptop.' },
   busy: { title: 'Another iPhone is using this code', text: 'Only one iPhone can mirror at a time. Ask for a new code on the laptop.' },
@@ -674,9 +674,9 @@ function view() {
     if (pc?.connectionState === 'connected') {
       if (S.mode === 'class') {
         const n = S.classCount;
-        return { live: true, liveText: 'Live to your class', title: n === 1 ? '1 student watching' : `${n} students watching`, text: 'Swipe home and use any app. Your class sees everything on this screen.' };
+        return { live: true, liveText: 'Live to your class', title: n === 1 ? '1 student watching' : `${n} students watching`, text: 'Swipe home and use any app. Keep the screen on: if it locks, sharing stops.' };
       }
-      return { live: true, liveText: 'Mirroring', title: 'Your laptop is showing this screen', text: 'Swipe home and use any app. Everything on this screen shows on the laptop.' };
+      return { live: true, liveText: 'Mirroring', title: 'Your laptop is showing this screen', text: 'Swipe home and use any app. Keep the screen on: if it locks, sharing stops.' };
     }
     if (pc?.connectionState === 'disconnected' || pc?.connectionState === 'failed') {
       return { title: 'Reconnecting video', text: 'The connection dropped. Trying again.' };

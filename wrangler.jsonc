@@ -6,6 +6,9 @@
 
   // Serve the app at https://iphone-mirror.<your-subdomain>.workers.dev
   "workers_dev": true,
+  // No per-version preview addresses: they would keep old versions (and the
+  // secrets they were deployed with) reachable after an update.
+  "preview_urls": false,
 
   // Static pages are served straight from ./public. Only the API and the
   // signaling WebSockets run Worker code.
@@ -18,7 +21,7 @@
   },
 
   // Room: one per pairing session (signaling, approval, class roster).
-  // Limiter: per-IP request counting for room creation.
+  // Limiter: per-network counting of new sessions and wrong access codes.
   "durable_objects": {
     "bindings": [
       { "name": "ROOM", "class_name": "Room" },
@@ -30,12 +33,14 @@
   ],
 
   // Tunables. Secrets (ACCESS_CODE, TURN_KEY_ID, TURN_KEY_API_TOKEN,
-  // SFU_APP_ID, SFU_APP_TOKEN) are set with `npx wrangler secret put NAME`.
+  // SFU_APP_ID, SFU_APP_TOKEN) go in the Cloudflare dashboard or
+  // `npx wrangler secret put NAME`, never in this repository.
   "vars": {
     "PAIRING_TTL_SECONDS": "150",
     "MAX_SESSION_HOURS": "12",
     "MAX_STUDENTS": "60",
-    "ROOMS_PER_10_MIN_PER_IP": "60"
+    "ROOMS_PER_10_MIN_PER_IP": "60",
+    "ACCESS_FAILS_PER_15_MIN_PER_IP": "10"
   },
 
   "observability": { "enabled": true }

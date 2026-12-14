@@ -99,17 +99,22 @@ function fakeCaptureCard() {
     ctx.fillStyle = '#333';
     ctx.fillRect(760, 100 + ((f * 5) % 800), 400, 60);
   }, 33);
-  navigator.mediaDevices.enumerateDevices = async () => [
-    { kind: 'videoinput', deviceId: 'cam0', groupId: 'g0', label: 'FaceTime HD Camera' },
-    { kind: 'videoinput', deviceId: 'cap1', groupId: 'g1', label: 'USB Video (HDMI Capture)' },
+  // window.__fakeCams swaps in other cameras; the first is the default.
+  const cams = () => window.__fakeCams || [
+    { deviceId: 'cam0', label: 'FaceTime HD Camera' },
+    { deviceId: 'cap1', label: 'USB Video (HDMI Capture)' },
   ];
+  navigator.mediaDevices.enumerateDevices = async () => cams().map((d) => ({ kind: 'videoinput', groupId: `g-${d.deviceId}`, ...d }));
   navigator.mediaDevices.getUserMedia = async (c) => {
+    const list = cams();
+    const id = c?.video?.deviceId?.exact || list[0].deviceId;
+    const dev = list.find((d) => d.deviceId === id);
+    if (!dev) throw new DOMException('Requested device not found', 'NotFoundError');
     const stream = canvas.captureStream(30);
     const t = stream.getVideoTracks()[0];
-    const id = c?.video?.deviceId?.exact || 'cam0';
     const orig = t.getSettings.bind(t);
-    t.getSettings = () => ({ ...orig(), deviceId: id, groupId: id === 'cap1' ? 'g1' : 'g0' });
-    Object.defineProperty(t, 'label', { value: id === 'cap1' ? 'USB Video (HDMI Capture)' : 'FaceTime HD Camera' });
+    t.getSettings = () => ({ ...orig(), deviceId: id, groupId: `g-${id}` });
+    Object.defineProperty(t, 'label', { value: dev.label });
     return stream;
   };
 }
@@ -442,7 +447,7 @@ export default async function browserCases({ check, servers, root }) {
       await p.ctx.close();
     });
 
-    await check('browser: USB cable mode picks the capture card and trims black bars', async () => {
+    await check('browser: capture card mode picks the capture card and trims black bars', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       await ctx.addInitScript(fakeCaptureCard);
       const page = await ctx.newPage();
@@ -456,6 +461,34 @@ export default async function browserCases({ check, servers, root }) {
       await page.screenshot({ path: path.join(shots, '07-wired-live.png') });
       await page.uncheck('#autocrop');
       await page.waitForFunction(() => Math.abs(parseFloat(document.getElementById('video').style.width) - 1280) < 3, null, { timeout: 3000 });
+      await ctx.close();
+    });
+
+    await check('browser: with only the laptop camera (a plain USB cable), capture card mode explains instead of showing it', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      // Typical Windows laptop camera names; the first one even says UVC.
+      await ctx.addInitScript(() => {
+        window.__fakeCams = [{ deviceId: 'cam0', label: 'USB2.0 HD UVC WebCam' }, { deviceId: 'ir0', label: 'Integrated IR Camera' }];
+      });
+      await ctx.addInitScript(fakeCaptureCard);
+      const page = await ctx.newPage();
+      watch(page, 'wired-no-card');
+      await page.goto(`${MAIN}/wired`);
+      assert.equal((await page.textContent('nav.modes [aria-current="page"]')).trim(), 'Capture card');
+      await page.click('#start');
+      await page.waitForSelector('#setup-notice:not([hidden])');
+      assert.match(await page.textContent('#setup-notice'), /USB cable from your iPhone to the laptop can't carry its screen/);
+      assert.equal(await page.isHidden('#stage'), true, "the laptop's own camera isn't shown");
+      await page.screenshot({ path: path.join(shots, '13-wired-no-card.png') });
+      assert.equal((await page.textContent('#use-anyway')).trim(), 'Use USB2.0 HD UVC WebCam anyway');
+      await page.click('#use-anyway');
+      await page.waitForSelector('#stage:not([hidden])');
+      await page.click('#stop');
+      await page.waitForSelector('#setup:not([hidden])');
+      // The remembered laptop camera is checked again on the next try.
+      await page.click('#start');
+      await page.waitForSelector('#setup-notice:not([hidden])');
+      assert.equal(await page.isHidden('#stage'), true);
       await ctx.close();
     });
 

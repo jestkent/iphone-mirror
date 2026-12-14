@@ -57,10 +57,35 @@ export function intVar(env, name, fallback) {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
+// Control characters, zero-width characters and text-direction overrides:
+// invisible, and able to make a name display as something else.
+const INVISIBLE = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/g;
+
 // Display names typed by students: printable characters only, short.
 export function cleanName(value) {
   return String(value ?? '')
-    .replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/g, '')
+    .replace(INVISIBLE, '')
     .trim()
     .slice(0, 32);
+}
+
+// The key rate limits count against. IPv4 addresses as they are; IPv6 by
+// /64 network, since one home or phone connection gets a whole /64 and
+// could otherwise use a fresh address for every request.
+export function ipKey(ip) {
+  const s = String(ip || '').trim().toLowerCase();
+  if (!s) return 'unknown';
+  if (!s.includes(':')) return s;
+  const mapped = s.match(/^[0:]*:ffff:(\d{1,3}(?:\.\d{1,3}){3})$/); // IPv4 written as IPv6
+  if (mapped) return mapped[1];
+  const [head, tail] = s.split('::');
+  const h = head ? head.split(':') : [];
+  let groups = h;
+  if (tail !== undefined) {
+    const t = tail ? tail.split(':') : [];
+    groups = [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  }
+  const net = groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16));
+  while (net.length < 4) net.push('0');
+  return `${net.join(':')}::/64`;
 }

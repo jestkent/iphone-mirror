@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mirror over USB cable</title>
+  <title>Mirror with a capture card</title>
   <meta name="description" content="Show your iPhone on this laptop through a USB-C to HDMI adapter and a capture card. Works offline.">
   <meta name="theme-color" content="#171a26">
   <meta name="referrer" content="no-referrer">
@@ -20,16 +20,17 @@
     </a>
     <nav class="modes" aria-label="Mode">
       <a href="/">Wireless</a>
-      <a href="/wired" aria-current="page">USB cable</a>
+      <a href="/wired" aria-current="page">Capture card</a>
     </nav>
   </header>
 
   <main class="setup" id="setup">
-    <h1>Mirror over a cable</h1>
-    <p class="muted">The fastest and most private option: no network at all. Your iPhone sends its screen out of the USB-C port, a capture card turns it into a webcam signal, and this page shows it.</p>
+    <h1>Mirror with a capture card</h1>
+    <p class="muted">The fastest and most private option: no network at all. Your iPhone sends its screen out of the USB-C port as a video signal, a capture card turns it into a webcam signal, and this page shows it.</p>
+    <p class="small cable-note">A plain USB cable from your iPhone to this laptop won't work: browsers can't read an iPhone's screen over USB. You need a USB-C to HDMI adapter and a USB HDMI capture card, both common accessories.</p>
     <ol class="steps">
-      <li><span>Plug a USB-C to HDMI adapter into your iPhone</span></li>
-      <li><span>Connect it with an HDMI cable to a USB HDMI capture card</span></li>
+      <li><span>Plug the USB-C to HDMI adapter into your iPhone</span></li>
+      <li><span>Connect it with an HDMI cable to the capture card</span></li>
       <li><span>Plug the capture card into this laptop</span></li>
       <li><span>Choose Show iPhone and allow camera access</span></li>
     </ol>
@@ -37,6 +38,7 @@
       <button class="btn primary" type="button" id="start">Show iPhone</button>
     </div>
     <p class="notice" id="setup-notice" hidden></p>
+    <button class="btn" type="button" id="use-anyway" hidden></button>
     <p class="small muted" id="setup-hint">The browser calls the capture card a camera, so it asks for camera permission. Nothing is uploaded: the picture goes straight from the card to this page.</p>
   </main>
 

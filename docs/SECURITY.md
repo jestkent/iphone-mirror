@@ -54,8 +54,9 @@ The automated tests check this from the network side: no SDP, fingerprint or ICE
 - Strict Content Security Policy: only this site's own scripts, no inline code, no third-party anything (fonts and the QR library are bundled), and the pages can't be framed by other sites.
 - Also: `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy` limiting camera, microphone and screen capture to this site, and HSTS.
 - The API and WebSockets refuse requests from other sites' pages.
-- Input limits: message size, message rate per connection, new sessions per network address, student count.
-- Optional **access code**: without it, nobody can start a session on your deployment (compared in constant time).
+- Input limits: request and message size (bodies are cut off as soon as they pass the limit, never read whole), message rate per connection, new sessions per network, class-mode video relay requests per person, student count.
+- Optional **access code**: without it, nobody can start a session on your deployment. It's compared in constant time, and after 10 wrong codes in 15 minutes a network is turned away for the rest of that window, right code or not, so it can't be guessed by trying many.
+- Limits count per network: an IPv4 address, or a whole IPv6 /64 (one connection gets a /64, so counting single IPv6 addresses would be easy to dodge). The counts are kept in storage, so they don't reset when the counter goes idle.
 
 ### TURN credentials are short-lived
 
@@ -66,6 +67,15 @@ A room only gets relay credentials once a phone joins. They expire with the sess
 The SFU relays one stream to many students, and a normal SFU can see the video. Here, each encoded frame is encrypted on the phone with AES-GCM (a key derived from K, separate from the pairing secret) and decrypted in each student's browser, so the SFU only forwards ciphertext. A wrong key shows nothing; the tests check this.
 
 Student links contain the room ID and the video key after the `#`. **Anyone with the link can watch while the class is open**, so treat it like a meeting link: lock the class once everyone's in, remove anyone unexpected, and end the session when done.
+
+### The code can be public
+
+Nothing here depends on the code being secret: the protection comes from secrets that are never in the code (each session's QR secret and tokens, your access code, your Cloudflare keys). If your copy is on a public GitHub repository:
+
+- **Keep secrets out of it.** `.dev.vars.example` must stay blank; real values go in Cloudflare's dashboard. If a secret ever lands in the repository, **change it in Cloudflare**. Deleting it from the file isn't enough, because GitHub keeps every old version.
+- **Only you can change what runs.** Cloudflare deploys what's pushed to your repository, and only you can push. Don't merge pull requests from people you don't know.
+- **Keep preview addresses and preview builds off** unless you need them (Settings > Domains & Routes, and Settings > Build > Branch control). A preview address keeps an old version running, with whatever secrets it was deployed with. `wrangler.jsonc` turns preview addresses off.
+- **Turn on two-factor authentication** for both GitHub and Cloudflare: either account can change the code that runs.
 
 ### Privacy
 
@@ -80,4 +90,4 @@ No accounts, cookies, analytics or recordings. Nothing is stored about your scre
 - **Your Cloudflare account.** The pages are served by your Worker on each visit; someone who takes over your Cloudflare account could change them. Turn on two-factor authentication for Cloudflare.
 - **The access code** is shared and stored on each trusted laptop. Anyone who has it can start sessions (using your quota), but can't see anyone's screen.
 - **Class mode details.** The first few bytes of each video frame stay readable so the relay can route them (frame type and size, no picture content), and the SFU sees packet sizes and timing.
-- **Denial of service.** Whoever runs the relay can drop messages, and a Cloudflare outage stops wireless pairing. USB cable mode needs no network at all.
+- **Denial of service.** Whoever runs the relay can drop messages, and a Cloudflare outage stops wireless pairing. Capture card mode needs no network at all.
